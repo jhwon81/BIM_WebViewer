@@ -39,7 +39,7 @@
             ProgressBarWindow.ViewModel.ProgressBarMax = maxValueDuplicated;
             ProgressBarWindow.ViewModel.ProgressBarPercentage = 0;
             progressBar.Show();
-            ProgressBarWindow.MainView.Topmost = true;
+            ProgressBarWindow.MainView.Topmost = false;
             return progressBar;
         }
 

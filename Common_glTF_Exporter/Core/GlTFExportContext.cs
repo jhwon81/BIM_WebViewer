@@ -212,7 +212,7 @@ namespace Common_glTF_Exporter.Core
                 return;
             }
 
-            ProcessGeometry.ProcessNode(nodes, rootNode, meshes, preferences,
+            ProcessGeometry.ProcessNodeDB(nodes, rootNode, meshes, preferences,
                 globalBuffer, bufferViews, accessors, materials, currentGeometry, currentElement);
 
             currentGeometry.Reset();

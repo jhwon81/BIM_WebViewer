@@ -127,8 +127,8 @@
         {
             this.PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
             System.Windows.Forms.Application.DoEvents();
-            ProgressBarWindow.MainView.Topmost = true;
-            ProgressBarWindow.MainView.Activate();
+            ProgressBarWindow.MainView.Topmost = false;
+            //ProgressBarWindow.MainView.Activate();
         }
     }
 }

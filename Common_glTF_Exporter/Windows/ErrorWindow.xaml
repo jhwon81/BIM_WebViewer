@@ -11,7 +11,7 @@
              Background="{x:Null}"
              mc:Ignorable="d" 
              ResizeMode="NoResize"
-             Topmost="True"
+             Topmost="False"
              ShowInTaskbar="False"
              Title="ErrorWindow" 
              Width="Auto"
