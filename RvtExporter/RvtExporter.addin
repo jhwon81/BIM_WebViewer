@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Command">
+    <!-- Replace the path below with your actual compiled DLL path -->
+    <!-- Example: F:\RevitTrueGltf\bin\2024\RevitTrueGltf.dll -->
+    <Assembly>RvtExporter.dll</Assembly>
+    <ClientId>0188EA31-3809-47F3-B784-2BA2A6422A2A</ClientId>
+    <FullClassName>RvtExporter.ExportGltfCommand</FullClassName>
+    <Text>RvtExporter</Text>
+    <Description>Export the active 3D view to an advanced glTF file with PBR materials.</Description>
+    <VendorId>RvtExporter</VendorId>
+    <VendorDescription>RvtExporter Open Source Project</VendorDescription>
+    <VisibilityMode>AlwaysVisible</VisibilityMode>
+  </AddIn>
+</RevitAddIns>
