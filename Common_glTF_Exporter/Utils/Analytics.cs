@@ -13,53 +13,53 @@ namespace Common_glTF_Exporter.Utils
 
         public static async Task Send(string action, string details)
         {
-            DateTime currentDate = DateTime.Now;
-            string date = currentDate.ToString("MM/dd/yyyy HH:mm:ss");
+        //    DateTime currentDate = DateTime.Now;
+        //    string date = currentDate.ToString("MM/dd/yyyy HH:mm:ss");
 
-            RegionInfo currentRegion = new RegionInfo(CultureInfo.CurrentCulture.Name);
-            string location = currentRegion.EnglishName.ToString();
+        //    RegionInfo currentRegion = new RegionInfo(CultureInfo.CurrentCulture.Name);
+        //    string location = currentRegion.EnglishName.ToString();
 
-            string user = SettingsConfig.GetValue("user");
-            string software = SettingsConfig.GetValue("release");
-            string version = SettingsConfig.currentVersion;
+        //    string user = SettingsConfig.GetValue("user");
+        //    string software = SettingsConfig.GetValue("release");
+        //    string version = SettingsConfig.currentVersion;
 
-            // Use string interpolation to incorporate variables into the JSON string
-            string json = $@"{{
-            ""User"": ""{user}"",
-            ""Location"": ""{location}"",
-            ""Software"": ""{software}"",
-            ""Date"": ""{date}"",
-            ""Action"": ""{action}"",
-            ""Details"": ""{details}"",
-            ""Version"": ""{version}""
-        }}";
+        //    // Use string interpolation to incorporate variables into the JSON string
+        //    string json = $@"{{
+        //    ""User"": ""{user}"",
+        //    ""Location"": ""{location}"",
+        //    ""Software"": ""{software}"",
+        //    ""Date"": ""{date}"",
+        //    ""Action"": ""{action}"",
+        //    ""Details"": ""{details}"",
+        //    ""Version"": ""{version}""
+        //}}";
 
-            try
-            {
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
+        //    try
+        //    {
+        //        var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-                string apiKey = SettingsConfig.currentApiKey;
+        //        string apiKey = SettingsConfig.currentApiKey;
 
-                using (HttpClient client = new HttpClient())
-                {
-                    client.DefaultRequestHeaders.Add("x-api-key", apiKey);
+        //        using (HttpClient client = new HttpClient())
+        //        {
+        //            client.DefaultRequestHeaders.Add("x-api-key", apiKey);
 
-                    var response = await client.PostAsync(apiUrl, content);
+        //            var response = await client.PostAsync(apiUrl, content);
 
-                    if (response.IsSuccessStatusCode)
-                    {
-                        Console.WriteLine("Request successful");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"Request failed with status code: {response.StatusCode}");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex.Message);
-            }
+        //            if (response.IsSuccessStatusCode)
+        //            {
+        //                Console.WriteLine("Request successful");
+        //            }
+        //            else
+        //            {
+        //                Console.WriteLine($"Request failed with status code: {response.StatusCode}");
+        //            }
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        Console.WriteLine(ex.Message);
+        //    }
         }
     }
 }

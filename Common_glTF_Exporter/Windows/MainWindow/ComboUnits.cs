@@ -1,4 +1,4 @@
-﻿namespace Common_glTF_Exporter.Windows.MainWindow
+﻿namespace Common_glTF_Exporter
 {
     using System;
     using System.Collections.Generic;

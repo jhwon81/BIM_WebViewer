@@ -27,6 +27,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Materials\MaterialProperties.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Materials\MaterialTextures.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Materials\TextureLocation.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Models\DbEntities.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Models\DTO.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Model\GlbComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Model\Links.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Model\LoadContext.cs" />
@@ -59,35 +61,13 @@
     <Compile Include="$(MSBuildThisFileDirectory)Utils\RevitIniReader.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Utils\SettingsConfig.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Utils\Theme.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Version\DownloadFile.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Version\InternetConnection.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Version\LatestVersion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Version\RunLocalFile.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Version\VersionValidate.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Windows\AboutUsWindow.xaml.cs">
-      <DependentUpon>AboutUsWindow.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="$(MSBuildThisFileDirectory)Windows\ErrorReportWindow.xaml.cs">
-      <DependentUpon>ErrorReportWindow.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="$(MSBuildThisFileDirectory)Windows\ErrorWindow.xaml.cs">
-      <DependentUpon>ErrorWindow.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="$(MSBuildThisFileDirectory)Windows\FeedbackWindow.xaml.cs">
-      <DependentUpon>FeedbackWindow.xaml</DependentUpon>
-    </Compile>
     <Compile Include="$(MSBuildThisFileDirectory)Windows\MainWindow\LabelVersion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\MainWindow\ComboUnits.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Transform\ModelTraslation.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\MainWindow\Preferences.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\MainWindow\Settings.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\MainWindow\UpdateForm.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Windows\MessageWindow.xaml.cs">
-      <DependentUpon>MessageWindow.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="$(MSBuildThisFileDirectory)Windows\ProgressBarWindow.xaml.cs">
-      <DependentUpon>ProgressBarWindow.xaml</DependentUpon>
-    </Compile>
     <Compile Include="$(MSBuildThisFileDirectory)Model\UnitObject.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Resources.xaml.cs">
       <DependentUpon>Resources.xaml</DependentUpon>
@@ -104,14 +84,9 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </Compile>
     <Compile Include="$(MSBuildThisFileDirectory)Utils\Collectors.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Utils\FilesHelper.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Utils\Util.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)ViewModel\ProgressBarWindowViewModel.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ViewModel\UnitsViewModel.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ViewModel\ViewModelBase.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Windows\VersionWindow.xaml.cs">
-      <DependentUpon>VersionWindow.xaml</DependentUpon>
-    </Compile>
   </ItemGroup>
   <ItemGroup>
     <Content Include="$(MSBuildThisFileDirectory)PackageContents.xml" />
@@ -132,38 +107,11 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
-    <Page Include="$(MSBuildThisFileDirectory)Windows\AboutUsWindow.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="$(MSBuildThisFileDirectory)Windows\ErrorReportWindow.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="$(MSBuildThisFileDirectory)Windows\ErrorWindow.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="$(MSBuildThisFileDirectory)Windows\FeedbackWindow.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="$(MSBuildThisFileDirectory)Windows\MessageWindow.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="$(MSBuildThisFileDirectory)Windows\ProgressBarWindow.xaml">
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="$(MSBuildThisFileDirectory)Windows\Resources.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="$(MSBuildThisFileDirectory)Windows\MainWindow.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="$(MSBuildThisFileDirectory)Windows\VersionWindow.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

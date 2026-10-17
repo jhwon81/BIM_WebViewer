@@ -5,7 +5,7 @@ namespace Revit_glTF_Exporter
     using System.Linq;
     using System.Text;
     using Autodesk.Revit.DB;
-    using Common_glTF_Exporter.Windows.MainWindow;
+    using Common_glTF_Exporter;
 
     public class Util
     {
@@ -75,15 +75,15 @@ namespace Revit_glTF_Exporter
         /// <returns>Converted value.</returns>
         public static double ConvertFeetToUnitTypeId(Preferences preferences)
         {
-            #if REVIT2019 || REVIT2020
+#if REVIT2019 || REVIT2020
 
             return UnitUtils.Convert(1, DisplayUnitType.DUT_DECIMAL_FEET, preferences.units);
 
-            #else
+#else
 
             return UnitUtils.Convert(1, UnitTypeId.Feet, preferences.units);
 
-            #endif
+#endif
         }
 
         public static float[] GetVec3MinMax(IEnumerable<float> vec3)
@@ -198,11 +198,11 @@ namespace Revit_glTF_Exporter
             }
 
             ElementDescriptionStrBuilder.Append(LessSignStr);
-            #if REVIT2026 || REVIT2027
+#if REVIT2026 || REVIT2027
             ElementDescriptionStrBuilder.Append(e.Id.Value);
-            #else
+#else
             ElementDescriptionStrBuilder.Append(e.Id.IntegerValue);
-            #endif
+#endif
             ElementDescriptionStrBuilder.Append(SpaceStr);
             ElementDescriptionStrBuilder.Append(e.Name);
             ElementDescriptionStrBuilder.Append(GreaterSignStr);
@@ -262,10 +262,37 @@ namespace Revit_glTF_Exporter
 
             string key;
             string val;
-
+            InternalDefinition internalDef;
+            int iBuiltInParam = 0, iSharedParam = 0, iProjectParam = 0;
             foreach (Parameter parameter in parameters)
             {
-                key = parameter.Definition.Name;
+                internalDef = parameter.Definition as InternalDefinition;
+                if (internalDef != null)
+                {
+                    var bip = internalDef.BuiltInParameter;
+                    if (bip != BuiltInParameter.INVALID) // Built-In → bip.ToString(), LabelUtils.GetLabelFor(bip) 등
+                    {
+                        iBuiltInParam++;
+                        key = internalDef.BuiltInParameter.ToString(); // DB에서 사용 - InternalName은 중복값없음. DisplayName은 중복값존재. 
+                    }
+                    else // BuiltInParameter가 아닌 경우 
+                    {
+                        if (parameter.IsShared) // Shared → param.GUID
+                        {
+                            iSharedParam++;
+                        }
+                        else // Project / Family 등 → param.Definition.Name, param.Id
+                        {
+                            iProjectParam++;
+                        }
+                        continue;
+                    }
+                }
+                else
+                { // 여기들어오는 경우는 어떻게 해야할지 모르겠네 DisplayName 은 중복값이 존재하는데.. 
+                    // 여기에 들어오는 경우 없음 
+                    key = parameter.Definition.Name; // DisplayName은 중복 가능성 있으므로 DB에서 사용 불가 
+                }
 
                 if (!keys.Contains(key))
                 {
@@ -279,7 +306,7 @@ namespace Revit_glTF_Exporter
                 }
             }
 
-            if (includeType)
+            if (includeType) // TypeParameter 정보 추출 여부 - InternalName 사용하도록 수정 필요 
             {
                 var elementId = element.GetTypeId();
 

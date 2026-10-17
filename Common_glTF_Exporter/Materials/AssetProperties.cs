@@ -124,7 +124,7 @@ namespace Common_glTF_Exporter.Materials
                     }
 
                     // Otherwise, search each base path
-                    foreach (string basePath in MainWindow.TexturePaths)
+                    foreach (string basePath in DataUtil.TexturePaths)
                     {
                         string candidatePath = Path.Combine(basePath, relativeOrAbsolutePath);
                         string fullPath = Path.GetFullPath(candidatePath);

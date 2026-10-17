@@ -15,26 +15,26 @@
 
     public static class UpdateForm
     {
-        public static void Run(Border border)
-        {
-            Preferences preferences = Settings.GetInfo();
-            PropertyInfo[] properties = typeof(Preferences).GetProperties();
-            var preferenceType = typeof(Preferences);
+        //public static void Run(Border border)
+        //{
+        //    Preferences preferences = Settings.GetInfo();
+        //    PropertyInfo[] properties = typeof(Preferences).GetProperties();
+        //    var preferenceType = typeof(Preferences);
 
-            Dictionary<string, Control> controls = GetControls(border);
+        //    Dictionary<string, Control> controls = GetControls(border);
 
-            foreach (PropertyInfo property in properties)
-            {
-                try
-                {
-                    SetControlValue(property, preferences, preferenceType, controls);
-                }
-                catch (Exception ex)
-                {
-                    throw ex;
-                }
-            }
-        }
+        //    foreach (PropertyInfo property in properties)
+        //    {
+        //        try
+        //        {
+        //            SetControlValue(property, preferences, preferenceType, controls);
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            throw ex;
+        //        }
+        //    }
+        //}
 
         private static Dictionary<string, Control> GetControls(Border border)
         {

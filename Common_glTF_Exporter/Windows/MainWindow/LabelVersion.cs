@@ -16,9 +16,9 @@
     {
         public static void Update(UnitsViewModel unitsViewModel)
         {
-            string version = SettingsConfig.currentVersion;
+            //string version = SettingsConfig.currentVersion;
 
-            unitsViewModel.Version = version;
+            //unitsViewModel.Version = version;
         }
     }
 }

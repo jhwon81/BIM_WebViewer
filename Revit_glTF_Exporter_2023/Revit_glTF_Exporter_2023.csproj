@@ -37,6 +37,9 @@
     <PlatformTarget>AnyCPU</PlatformTarget>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="00Lib">
+      <HintPath>lib\00Lib.dll</HintPath>
+    </Reference>
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
     <Reference Include="System" />
@@ -72,6 +75,12 @@
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Dapper">
+      <Version>2.1.35</Version>
+    </PackageReference>
+    <PackageReference Include="Dapper.Contrib">
+      <Version>2.0.78</Version>
+    </PackageReference>
     <PackageReference Include="Draco_transcoder">
       <Version>3.3.4</Version>
     </PackageReference>
@@ -94,6 +103,9 @@
       <Version>2023.0.0</Version>
       <PrivateAssets>all</PrivateAssets>
       <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+    <PackageReference Include="System.Text.Json">
+      <Version>10.0.0</Version>
     </PackageReference>
   </ItemGroup>
   <ItemGroup>

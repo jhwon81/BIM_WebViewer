@@ -4,13 +4,19 @@ using Common_glTF_Exporter.Export;
 using Common_glTF_Exporter.Model;
 using Common_glTF_Exporter.Transform;
 using Common_glTF_Exporter.Utils;
-using Common_glTF_Exporter.Windows.MainWindow;
 using glTF.Manipulator.GenericSchema;
 using glTF.Manipulator.Schema;
 using glTF.Manipulator.Utils;
 using Revit_glTF_Exporter;
+using Revit_glTF_Exporter.Models;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Unicode;
+using System.Windows.Controls;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.Tab;
 using Buffer = glTF.Manipulator.Schema.Buffer;
 
 namespace Common_glTF_Exporter.Core
@@ -87,7 +93,6 @@ namespace Common_glTF_Exporter.Core
         /// <returns>TRUE if starded.</returns>
         public bool Start()
         {
-            ExportLog.Write("Export Started");
             preferences = Common_glTF_Exporter.Windows.MainWindow.Settings.GetInfo();
 
             cancelation = false;
@@ -98,8 +103,7 @@ namespace Common_glTF_Exporter.Core
             rootNode.name = "rootNode";
             rootNode.rotation = ModelRotation.Get(preferences.flipAxis);
             rootNode.scale = ModelScale.Get(preferences);
-            rootNode.translation = ModelTraslation.GetPointToRelocate(currentDocument, 
-                rootNode.scale[0], preferences);
+            rootNode.translation = ModelTraslation.GetPointToRelocate(currentDocument, rootNode.scale[0], preferences);
             rootNode.children = new List<int>();
 
             nodes.AddOrUpdateCurrent("rootNode", rootNode);
@@ -115,10 +119,61 @@ namespace Common_glTF_Exporter.Core
             currentMaterial = GLTFExportUtils.CreateDefaultGLTFMaterial(1, true);
 
             materials.AddOrUpdateCurrentMaterial(currentMaterial.uuid, currentMaterial, false);
-
-
+            {
+                DatabaseUtil.Clear(); // Finish() 에서 호출해야할까? 
+                if (DatabaseUtil.bToDB)
+                { // 
+                    // Files 테이블에 현재 파일 정보 추가 
+                    DatabaseUtil.AddFile(currentDocument);
+                }
+            }
             return true;
         }
+
+        /////////////////////////////////////////////////////////////////////////////////////////////////////
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="doc"></param>
+        /// <returns></returns>
+        public static List<Element> GetAllInstaceElementsWhereElementType(Document doc)
+        {
+            List<Element> result = new List<Element>();
+            FilteredElementCollector collector = new FilteredElementCollector(doc).WhereElementIsElementType();
+            if (collector != null)
+            {
+                foreach (Element e in collector)
+                {
+                    if (null != e.Category && e.Category.AllowsBoundParameters && e.Location != null)
+                    {
+                        result.Add(e);
+                    }
+                }
+            }
+            return result;
+        }
+        public static List<Element> GetAllElementsInView(Document doc, Autodesk.Revit.DB.View view)
+        {
+            List<Element> result = null;
+            FilteredElementCollector allElementsInView = new FilteredElementCollector(doc, view.Id);
+            if (allElementsInView != null)
+            {
+                result = allElementsInView.ToList();
+            }
+            return result;
+        }
+
+        public static List<Element> GetAllElementsInActiveView(Document doc)
+        {
+            List<Element> result = null;
+            FilteredElementCollector allElementsInView = new FilteredElementCollector(doc, doc.ActiveView.Id);
+            if (allElementsInView != null)
+            {
+                result = allElementsInView.ToList();
+            }
+            return result;
+        }
+        /////////////////////////////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
         /// Runs once at end of export.
@@ -129,8 +184,15 @@ namespace Common_glTF_Exporter.Core
             {
                 return;
             }
+            if (DatabaseUtil.bToDB)
+            { // DB에 저장 
+                //var task = DatabaseUtil.InsertAsync(parameters);
+                DatabaseUtil.Commit();
+                string jsonPath = $@"{DatabaseUtil.dir}\{RED.Globals.TimeStamp(0)} {nameof(RvtFileDTO)}_{Path.GetFileNameWithoutExtension(DatabaseUtil.rvtFileDTO.Path)}.json";
+                DatabaseUtil.Export(jsonPath, DatabaseUtil.rvtFileDTO);
+            }
 
-           Buffer buffer = new Buffer();
+            Buffer buffer = new Buffer();
             buffer.uri = string.Concat(preferences.fileName, ".bin");
 
             if (preferences.materials == MaterialsEnum.textures)
@@ -147,19 +209,10 @@ namespace Common_glTF_Exporter.Core
             buffers.Add(buffer);
 
             if (bufferViews.Count != 0)
-            {
-                ProgressBarWindow.ViewModel.Message = "Saving to File";
-
-                FileExport.Run(preferences, bufferViews, buffers, globalBuffer,
-                    scenes, nodes, meshes, materials, accessors, textures, images);
-                Compression.Run(preferences, ProgressBarWindow.ViewModel);
+            { // File 출력은 비동기 처리 하자 
+                FileExport.Run(preferences, bufferViews, buffers, globalBuffer, scenes, nodes, meshes, materials, accessors, textures, images);
+                Compression.Run(preferences);
             }
-
-            if (currentElement != null)
-            {
-                ExportLog.Write($"Last Element {currentElement.Id}");
-            }
-            ExportLog.Write("Export Finished");
         }
 
         /// <summary>
@@ -183,17 +236,16 @@ namespace Common_glTF_Exporter.Core
             if (!isLink)
             {
                 if (!currentElement.IsHidden(currentView) &&
-                    currentView.IsElementVisibleInTemporaryViewMode(TemporaryViewMode.TemporaryHideIsolate, 
+                    currentView.IsElementVisibleInTemporaryViewMode(TemporaryViewMode.TemporaryHideIsolate,
                     elementId))
                 {
-                    ProgressBarWindow.ViewModel.ProgressBarValue++;
+                    //ProgressBarWindow.ViewModel.ProgressBarValue++;
                 }
             }
 
             currentGeometry.Reset();
             currentVertices.Reset();
 
-            SettingsConfig.UpdatedLastElement(elementId);
             return RenderNodeAction.Proceed;
         }
 
@@ -212,8 +264,30 @@ namespace Common_glTF_Exporter.Core
                 return;
             }
 
-            ProcessGeometry.ProcessNodeDB(nodes, rootNode, meshes, preferences,
-                globalBuffer, bufferViews, accessors, materials, currentGeometry, currentElement);
+            { // Element 테이블에 Element 정보 저장 
+              // IExportContext는 형상정보를 추출하는 기능인데
+              // Element들을 한번씩 순회할수도 있고 동일 Element를 여러번 순회할수도 있다 
+              // 따라서 Parameter 속성정보는 동일 Element에 대해 1회만 추출 
+              // 현재 db 구조가 ElementId 중복을 허용하지 않도록 설계되어있음 
+                if (DatabaseUtil._proecessedElements.Add(elementId)) // 이미 처리한 Element라면 파라미터 추출 생략
+                { // 중복값 없음, 삽입성공 
+                  // Element 테이블 - Element 정보 
+                  //DatabaseUtil.InsertElement(currentElement);
+                  // Parameter 테이블 - Element 의 Parameter 정보목록 추출  dictElementParameters에 저장 
+                    ProcessGeometry.ProcessNodeDB(nodes, rootNode, meshes, preferences, globalBuffer, bufferViews, accessors, materials, currentGeometry, currentElement);
+
+                    // 
+                    if (DatabaseUtil.bToDB)
+                    {
+                        DatabaseUtil.AddElement(currentElement);
+                    }
+
+                }
+                else
+                { // 중복값 존재, 삽입실패 
+                    DatabaseUtil.iSkipElements++;
+                }
+            }
 
             currentGeometry.Reset();
             currentVertices.Reset();
@@ -228,7 +302,7 @@ namespace Common_glTF_Exporter.Core
         public void OnMaterial(MaterialNode node)
         {
             if (preferences.materials == MaterialsEnum.materials || preferences.materials == MaterialsEnum.textures)
-            {        
+            {
                 if (node.MaterialId == ElementId.InvalidElementId)
                 {
                     currentMaterial = GLTFExportUtils.GetGLTFMaterial(materials);
@@ -249,7 +323,7 @@ namespace Common_glTF_Exporter.Core
         /// <param name="polymesh">PolymeshTopology.</param>
         public void OnPolymesh(PolymeshTopology polymesh)
         {
-            GLTFExportUtils.AddOrUpdateCurrentItem(currentElement, currentGeometry, 
+            GLTFExportUtils.AddOrUpdateCurrentItem(currentElement, currentGeometry,
                 currentVertices, currentMaterial);
 
             var geomItem = currentGeometry.CurrentItem;
@@ -396,14 +470,14 @@ namespace Common_glTF_Exporter.Core
                         continue;
                     }
 
-                    List<XYZ> pts = new List<XYZ> { 
+                    List<XYZ> pts = new List<XYZ> {
                     triangle.get_Vertex(0),
                     triangle.get_Vertex(1),
                     triangle.get_Vertex(2)
                     };
 
                     List<XYZ> ptsTransformed = new List<XYZ>();
-                    if(isLink)
+                    if (isLink)
                     {
                         ptsTransformed = pts.Select(p => linkOriginalTranformation.OfPoint(p)).ToList();
                     }

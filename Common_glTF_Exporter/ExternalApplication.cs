@@ -79,8 +79,7 @@
             application.ViewActivated += Application_ViewActivated;
 
             Autodesk.Windows.RibbonControl ribbon = Autodesk.Windows.ComponentManager.Ribbon;
-            Autodesk.Windows.RibbonTab tab =
-                        ribbon.Tabs.FirstOrDefault(tabAbout => tabAbout.Id.Contains("e-verse"));
+            Autodesk.Windows.RibbonTab tab = ribbon.Tabs.FirstOrDefault(tabAbout => tabAbout.Id.Contains("e-verse"));
 
             if (tab == null)
             {
@@ -89,8 +88,7 @@
 
             tab = ribbon.Tabs.FirstOrDefault(tabAbout => tabAbout.Id.Contains("e-verse"));
 
-            Autodesk.Windows.RibbonPanel panel =
-                       tab.Panels.FirstOrDefault(panelLeia => panelLeia.Source.Id.Contains(RIBBONPANEL));
+            Autodesk.Windows.RibbonPanel panel = tab.Panels.FirstOrDefault(panelLeia => panelLeia.Source.Id.Contains(RIBBONPANEL));
 
             ContextualHelp contexHelp = new ContextualHelp(ContextualHelpType.Url, Links.leiaWebsite);
             if (panel == null)
@@ -107,53 +105,23 @@
                 leiaPanel.AddItem(pushDataButton);
             }
 
-            Autodesk.Windows.RibbonPanel Aboutpanel =
-                       tab.Panels.FirstOrDefault(panelAbout => panelAbout.Source.Id.Contains("About"));
-
-            if (Aboutpanel == null)
-            {
-                createAboutUs(application, contexHelp);
-            }
-            else
-            {
-                //TODO: Add logic for the about button to always be at the end
-                //RibbonItemCollection collctn = Aboutpanel.Source.Items;
-                //foreach (Autodesk.Windows.RibbonItem ri in collctn)
-                //{
-                //    MessageBox.Show(ri.Id, ri.Id);
-                //    Aboutpanel.Source.Items.Remove(ri);
-                //}
-                //createAboutUs(application, contexHelp);
-            }
+            Autodesk.Windows.RibbonPanel Aboutpanel = tab.Panels.FirstOrDefault(panelAbout => panelAbout.Source.Id.Contains("About"));
 
             return Result.Succeeded;
         }
 
-        private void createAboutUs(UIControlledApplication application, ContextualHelp contexHelp)
-        {
-            RibbonPanel panelAbout = application.CreateRibbonPanel(RIBBONTAB, "About");
-
-            PushButtonData pushDataButtonAbout = new PushButtonData("About us", "About us", addInPath, "Revit_glTF_Exporter.AboutUs");
-            string logoPath = "M60.6 10.7H42.3l-0.2 0c0 0 0 0 0 0l0 0H14.7c-6.9 0.6-10 7.6-7 12.8l17.1 30l0 0l4.9 8.5c2.9 5.2 10.9 6.2 14.6 0.3l2.7-4.6c0.8-1.4 0.8-3 0-4.4l-4.1-7.1l-8.6-15.1c-0.2-0.4-0.3-0.7-0.4-1.2c-0.2-0.6-0.2-1.2-0.1-1.8c0-0.1 0-0.2 0-0.3c0.2-1.6 1.4-3.1 3-3.8c2.2-1 5 0.1 6.2 2.2l7.7 13.5c1.7 3 6 3 7.7 0L68 23.6C71.3 17.9 67.2 10.7 60.6 10.7z";
-            pushDataButtonAbout.LargeImage = CreateLogo(logoPath);
-            pushDataButtonAbout.ToolTip = "About e-verse";
-            pushDataButtonAbout.SetContextualHelp(contexHelp);
-            pushDataButtonAbout.LongDescription = "Know more about us and our tools";
-
-            panelAbout.AddItem(pushDataButtonAbout);
-        }
 
         private void Application_ViewActivated(object sender, Autodesk.Revit.UI.Events.ViewActivatedEventArgs e)
         {
             Document = e.Document;
 
-            #pragma warning disable CS4014
-            if (!versionAlreadyValidated)
-            {
-                VersionValidation.Run();
-                versionAlreadyValidated = !versionAlreadyValidated;
-            }
-            #pragma warning restore CS4014
+//#pragma warning disable CS4014
+//            if (!versionAlreadyValidated)
+//            {
+//                VersionValidation.Run();
+//                versionAlreadyValidated = !versionAlreadyValidated;
+//            }
+//#pragma warning restore CS4014
         }
 
         private BitmapSource CreateLogo(string logoPath, double size = 25)

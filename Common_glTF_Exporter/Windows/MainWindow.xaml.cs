@@ -17,6 +17,7 @@ using Common_glTF_Exporter.Windows.MainWindow;
 using Theme = Common_glTF_Exporter.Utils.Theme;
 using View = Autodesk.Revit.DB.View;
 using Common_glTF_Exporter.Materials;
+using RED;
 
 namespace Revit_glTF_Exporter
 {
@@ -26,97 +27,79 @@ namespace Revit_glTF_Exporter
     /// 
     public partial class MainWindow : Window
     {
-        private Document doc;
-        public static List<string> TexturePaths { get; set; }
-
         public MainWindow(View view)
         {
-            this.UnitsViewModel = new UnitsViewModel();
-            this.DataContext = this.UnitsViewModel;
-            MainView = this;
-            doc = ExternalApplication.RevitCollectorService.GetDocument();
+            //DataUtil.UnitsViewModel = new UnitsViewModel();
+            //this.DataContext = DataUtil.UnitsViewModel;
+            //MainView = this;
+            //DataUtil.doc = ExternalApplication.RevitCollectorService.GetDocument();
 
-            this.InitializeComponent();
+            //this.InitializeComponent();
 
-            ComboUnits.Set(doc);
-            this.View = view;
+            //ComboUnits.Set(DataUtil.doc);
+            //DataUtil.View = view;
 
-            UpdateForm.Run(this.MainWindow_Border);
-            LabelVersion.Update(this.UnitsViewModel);
+            //UpdateForm.Run(this.MainWindow_Border);
+            //LabelVersion.Update(DataUtil.UnitsViewModel);
 
-            Theme.ApplyDarkLightMode(this.Resources.MergedDictionaries[0]);
-
-            TexturePaths = TextureLocation.GetPaths();
-
-            Analytics.Send("Open", "Main Window").GetAwaiter();
-            ExportLog.StartLog();
-            ExportLog.Write("Open Window");
+            //Theme.ApplyDarkLightMode(this.Resources.MergedDictionaries[0]);
+            //DataUtil.TexturePaths = TextureLocation.GetPaths();
+            //ExportLog.StartLog();
         }
 
         public static MainWindow MainView { get; set; }
 
-        private View View { get; set; }
 
-        private UnitsViewModel UnitsViewModel { get; set; }
-
-        private void OnExportView(object sender, RoutedEventArgs e)
+        // SettingsConfig 설정값 옮길차례 ------------ 
+        private void OnExportView(object sender, RoutedEventArgs e) // 필요한것들은 View3D, 
         {
-            string format = string.Concat(".", SettingsConfig.GetValue("format"));
-            LogConfiguration.SaveConfig();
-            View3D exportView = this.View as View3D;
-            
-            string fileName = SettingsConfig.GetValue("fileName");
-            bool dialogResult = FilesHelper.AskToSave(ref fileName, string.Empty, format);
-            if (dialogResult != true)
-            {
-                return;
-            }
+            //string format = string.Concat(".", SettingsConfig.GetValue("format"));
+            //LogConfiguration.SaveConfig();
+            View3D exportView = DataUtil.View as View3D;
 
-            string directory = fileName.Replace(format, string.Empty);
-            string nameOnly = System.IO.Path.GetFileNameWithoutExtension(fileName);
+            //string fileName = SettingsConfig.GetValue("fileName");
+            //bool dialogResult = FilesHelper.AskToSave(ref fileName, string.Empty, format);
+            //if (dialogResult != true)
+            //{
+            //    return;
+            //}
 
-            SettingsConfig.SetValue("path", directory);
-            SettingsConfig.SetValue("fileName", nameOnly);
+            //string directory = fileName.Replace(format, string.Empty);
+            //string nameOnly = System.IO.Path.GetFileNameWithoutExtension(fileName);
 
-            List<Element> elementsInView = Collectors.AllVisibleElementsByView(doc, doc.ActiveView);
+            //SettingsConfig.SetValue("path", directory);
+            //SettingsConfig.SetValue("fileName", nameOnly);
 
-            if (!doc.IsFamilyDocument && !elementsInView.Any())
-            {
-                MessageWindow.Show("No Valid Elements", "There are no valid elements to export in this view");
-                ExportLog.Write("There are no valid elements to export in this view");
-                return;
-            }
+            //int numberRuns = int.Parse(SettingsConfig.GetValue("runs"));
+            //int incrementRun = numberRuns + 1;
+            //SettingsConfig.SetValue("runs", incrementRun.ToString());
 
-            int numberRuns = int.Parse(SettingsConfig.GetValue("runs"));
-            int incrementRun = numberRuns + 1;
-            SettingsConfig.SetValue("runs", incrementRun.ToString());
-
-            int elemInView = elementsInView.Count;
-            ExportLog.Write($"{elemInView} elements will be exported");      
-            ProgressBarWindow progressBar =
-                ProgressBarWindow.Create(elemInView + 1, 0, "Converting elements...", this);
+            //int elemInView = elementsInView.Count;
+            //ExportLog.Write($"{elemInView} elements will be exported");
+            //ProgressBarWindow progressBar = ProgressBarWindow.Create(elemInView + 1, 0, "Converting elements...", this);
 
             // Use our custom implementation of IExportContext as the exporter context.
-            GLTFExportContext ctx = new GLTFExportContext(doc);
+            GLTFExportContext ctx = new GLTFExportContext(DataUtil.doc);
 
             // Create a new custom exporter with the context.
-            CustomExporter exporter = new CustomExporter(doc, ctx);
+            CustomExporter exporter = new CustomExporter(DataUtil.doc, ctx);
             exporter.ShouldStopOnError = false;
 
-            #if REVIT2019
+#if REVIT2019
             exporter.Export(exportView);
-            #else
-           exporter.Export(exportView as View);
-            #endif
+#else
+            exporter.Export(exportView as View);
+#endif
 
-            Analytics.Send("exported", SettingsConfig.GetValue("format")).GetAwaiter();
-            Thread.Sleep(500);
+            //Analytics.Send("exported", SettingsConfig.GetValue("format")).GetAwaiter();
+            //Thread.Sleep(500);
 
-            ProgressBarWindow.ViewModel.ProgressBarValue = elemInView + 1;
-            ProgressBarWindow.ViewModel.Message = "Export completed!";
-            ExportLog.EndLog();
-            ProgressBarWindow.ViewModel.Action = "Accept";
+            //ProgressBarWindow.ViewModel.ProgressBarValue = elemInView + 1;
+            //ProgressBarWindow.ViewModel.Message = "Export completed!";
+            //ExportLog.EndLog();
+            //ProgressBarWindow.ViewModel.Action = "Accept";
         }
+
 
         private void Border_MouseDown(object sender, MouseButtonEventArgs e)
         {
@@ -162,7 +145,7 @@ namespace Revit_glTF_Exporter
             string key = "materials";
             SettingsConfig.SetValue(key, value);
         }
-        
+
         private void RadioButtonFormatClick(object sender, RoutedEventArgs e)
         {
             System.Windows.Controls.RadioButton button = sender as System.Windows.Controls.RadioButton;

@@ -1,4 +1,4 @@
-﻿using Autodesk.Revit.DB;
+﻿
 using Common_glTF_Exporter.Core;
 using Common_glTF_Exporter.Model;
 using Common_glTF_Exporter.Windows.MainWindow;
@@ -23,7 +23,7 @@ namespace Common_glTF_Exporter.Export
             Preferences preferences,
             List<BufferView> bufferViews,
             List<Buffer> buffers,
-            GLTFBinaryData binaryFileData, 
+            GLTFBinaryData binaryFileData,
             List<Scene> scenes,
             IndexedDictionary<Node> nodes,
             IndexedDictionary<glTF.Manipulator.Schema.Mesh> meshes,
@@ -37,10 +37,7 @@ namespace Common_glTF_Exporter.Export
                 BufferConfig.Run(bufferViews, buffers, preferences);
                 string fileDirectory = string.Concat(preferences.path, BIN);
                 BinFile.Create(fileDirectory, binaryFileData);
-
-                string gltfJson = GltfJson.Get(scenes, nodes.List, meshes.List, materials.List, buffers,
-                bufferViews, accessors, textures, images, preferences);
-
+                string gltfJson = GltfJson.Get(scenes, nodes.List, meshes.List, materials.List, buffers, bufferViews, accessors, textures, images, preferences);
                 string gltfName = string.Concat(preferences.path, GLTF);
                 var utf8WithoutBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
                 File.WriteAllText(gltfName, gltfJson, utf8WithoutBom);
@@ -48,10 +45,7 @@ namespace Common_glTF_Exporter.Export
             else
             {
                 BufferConfig.Run(bufferViews, buffers, preferences);
-
-                string gltfJson = GltfJson.Get(scenes, nodes.List, meshes.List, materials.List, buffers,
-                bufferViews, accessors, textures, images, preferences);
-
+                string gltfJson = GltfJson.Get(scenes, nodes.List, meshes.List, materials.List, buffers, bufferViews, accessors, textures, images, preferences);
                 GlbFile.Create(preferences, binaryFileData, gltfJson);
             }
         }
