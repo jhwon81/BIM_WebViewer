@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Revit_glTF_Exporter;
+using Common_glTF_Exporter.Core;
 
 namespace Common_glTF_Exporter.Materials
 {
@@ -124,7 +125,7 @@ namespace Common_glTF_Exporter.Materials
                     }
 
                     // Otherwise, search each base path
-                    foreach (string basePath in DataUtil.TexturePaths)
+                    foreach (string basePath in GLTFExportContext.TexturePaths)
                     {
                         string candidatePath = Path.Combine(basePath, relativeOrAbsolutePath);
                         string fullPath = Path.GetFullPath(candidatePath);

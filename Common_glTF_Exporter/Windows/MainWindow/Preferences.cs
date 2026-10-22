@@ -23,7 +23,7 @@
         nonematerials
     }
 
-    public class Preferences
+    public class Preferences // SettingsConfig "leia.config" 파일의 데이터들을 Preferences DTO객체로 읽어옴 
     {
         public MaterialsEnum materials { get; set; }
 
@@ -45,17 +45,25 @@
 
         public CompressionEnum compression { get; set; }
 
-        #if REVIT2019 || REVIT2020
+#if REVIT2019 || REVIT2020
 
         public DisplayUnitType units { get; set; }
 
-        #else
+#else
         public ForgeTypeId units { get; set; }
 
-        #endif
+#endif
 
         public string path { get; set; }
 
         public string fileName { get; set; }
+
+        public string rvtPath { get; set; }
+
+        public bool bOpenAndActiveDocument { get; set; }
+
+        public bool bAppendRvtPath { get; set; } // 추출한 rvt path 를 gltf/glb 파일에 포함 여부 
+
+        public bool bParametersToDB { get; set; } // Element의 Parameter 정보를 DB에 저장할지 여부, true: gltf/glb에 최소한의 식별값인 Element UniqueId만 저장, false: gltf/glb에 모든 parameter 저장 
     }
 }

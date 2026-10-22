@@ -10,13 +10,8 @@ namespace Common_glTF_Exporter.Utils
     public static class SettingsConfig
     {
         public static readonly string currentVersion = "0.0.0";
-        public static readonly string currentApiKey = "PlaceHolderApiKey";
-
-        private static readonly string _configFile =
-            Path.Combine(Links.configDir, "leia.config");
-
+        private static readonly string _configFile = Path.Combine(Links.configDir, "leia.config");
         private static readonly object _locker = new object();
-        public static int lastElement = 0;
 
         static SettingsConfig()
         {
@@ -44,8 +39,7 @@ namespace Common_glTF_Exporter.Utils
                 }
                 catch (Exception ex)
                 {
-                    throw new InvalidOperationException(
-                        $"Error retrieving value for key '{key}'.", ex);
+                    throw new InvalidOperationException($"Error retrieving value for key '{key}'.", ex);
                 }
             }
         }
@@ -72,8 +66,7 @@ namespace Common_glTF_Exporter.Utils
                 }
                 catch (Exception ex)
                 {
-                    throw new InvalidOperationException(
-                        $"Error setting value for key '{key}'.", ex);
+                    throw new InvalidOperationException($"Error setting value for key '{key}'.", ex);
                 }
             }
         }
@@ -108,7 +101,11 @@ namespace Common_glTF_Exporter.Utils
                 { "runs",        "0" },
                 { "user",        "user01" },
                 { "release",     "0" },
-                { "isRFA",       "false" }
+                { "isRFA",       "false" },
+                { "rvtPath",     "null" },
+                { "bOpenAndActiveDocument", "false" },
+                { "bAppendRvtPath", "true" },
+                { "bParametersToDB", "false" },
             };
 
             var doc = new XmlDocument();

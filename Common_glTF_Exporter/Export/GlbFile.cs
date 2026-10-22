@@ -8,6 +8,7 @@ using Common_glTF_Exporter.Core;
 using Common_glTF_Exporter.Utils;
 using Common_glTF_Exporter.Windows.MainWindow;
 using glTF.Manipulator.GenericSchema;
+using RED;
 
 namespace Common_glTF_Exporter.Export
 {
@@ -54,10 +55,11 @@ namespace Common_glTF_Exporter.Export
                 Buffer.BlockCopy(binChunk, 0, exportArray, headerChunk.Length + jsonChunk.Length, binChunk.Length); // exportArray 메모리에 binChunk 복사 
 
                 File.WriteAllBytes(fileDirectory, exportArray);
+                Log.d($"fileDirectory[{fileDirectory}]");
             }
             catch (Exception ex)
             {
-                ExportLog.Write(ex.ToString());
+                Log.d(ex);
             }
         }
     }

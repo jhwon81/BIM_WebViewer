@@ -2,6 +2,7 @@
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Mechanical;
 using Autodesk.Revit.UI;
+using Common_glTF_Exporter;
 using Common_glTF_Exporter.Utils;
 using Common_glTF_Exporter.ViewModel;
 using FilterTreeControlWPF;
@@ -28,14 +29,6 @@ using System.Xml.Linq;
 
 namespace Revit_glTF_Exporter
 {
-    public static class DataUtil
-    {
-        public static Document doc;
-        public static List<string> TexturePaths { get; set; }
-        public static View View { get; set; }
-        public static UnitsViewModel UnitsViewModel { get; set; }
-
-    }
 
     public static class DatabaseUtil
     {
@@ -56,7 +49,6 @@ namespace Revit_glTF_Exporter
 
         public static RvtFileDTO rvtFileDTO = null;
 
-        public static bool bToDB = false;
         //////////////////////////////////////////////////////////
 
         public static void Clear()
@@ -130,6 +122,10 @@ namespace Revit_glTF_Exporter
             rvtFileDTO.Elements.Add(elemDTO);
         }
 
+        /// <summary>
+        /// rvtFileDTO에 저장된 File, Elements, Parameters 의 데이터를 SQL 쿼리문으로 일괄생성후 sqlite에 일괄 저장한다 
+        /// 
+        /// </summary>
         public static void Commit()
         { // DB 에 INSERT 
             //string sql = string.Empty;
@@ -197,7 +193,6 @@ namespace Revit_glTF_Exporter
                 Log.d(ex);
             }
 
-            if (bToDB)
             {
                 string sql;
                 try

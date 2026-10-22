@@ -1,4 +1,4 @@
-﻿namespace Common_glTF_Exporter.Windows.MainWindow
+﻿namespace Common_glTF_Exporter
 {
     using System;
     using System.Reflection;
@@ -7,7 +7,7 @@
 
     public static class Settings
     {
-        public static Preferences GetInfo()
+        public static Preferences GetInfo() // SettingsConfig "leia.config" 파일을 Preferences 객체로 읽어옴 
         {
             Preferences preferences = new Preferences();
             PropertyInfo[] properties = typeof(Preferences).GetProperties();

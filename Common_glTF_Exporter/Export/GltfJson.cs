@@ -3,6 +3,7 @@ using Common_glTF_Exporter.Windows.MainWindow;
 using glTF.Manipulator.GenericSchema;
 using glTF.Manipulator.Schema;
 using Newtonsoft.Json;
+using Revit_glTF_Exporter;
 using System.Collections.Generic;
 using System.Linq;
 using Buffer = glTF.Manipulator.Schema.Buffer;
@@ -72,10 +73,20 @@ namespace Common_glTF_Exporter.Export
             var settings = new JsonSerializerSettings
             {
                 NullValueHandling = NullValueHandling.Ignore,
-                Formatting = Newtonsoft.Json.Formatting.None
+                Formatting = Newtonsoft.Json.Formatting.Indented
             };
 
             string serializedModel = JsonConvert.SerializeObject(model, settings);
+            if (preferences.bAppendRvtPath) // gltf json에 rvt path 값 추가하기 
+            { // gltf의 json 문자열을 json object로 변환후 json object 수준에서 extras를 추가하고 rvtPath에 rvt path 값 설정 
+                var jsonObject = Newtonsoft.Json.Linq.JObject.Parse(serializedModel);
+                jsonObject["extras"] = new Newtonsoft.Json.Linq.JObject
+                {
+                    ["rvtPath"] = preferences.rvtPath
+                };
+                string json = jsonObject.ToString(Newtonsoft.Json.Formatting.Indented);
+                serializedModel = json;
+            }
             return serializedModel;
         }
 

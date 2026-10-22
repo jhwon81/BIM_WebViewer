@@ -18,7 +18,7 @@
             }
         }
 
-        public static List<Element> AllVisibleElementsByView(Document doc, View view)
+        public static List<Element> AllVisibleElementsByActiveView(Document doc, View view)
         {
             using (var collector = new FilteredElementCollector(doc, view.Id))
             {
@@ -26,6 +26,18 @@
                .ToElements()
                .Cast<Element>()
                .Where(e => e.CanBeHidden(doc.ActiveView) && e.Category != null)
+               .ToList();
+            }
+        }
+
+        public static List<Element> AllVisibleElementsByView(Document doc, View view)
+        {
+            using (var collector = new FilteredElementCollector(doc, view.Id))
+            {
+                return collector.WhereElementIsNotElementType()
+               .ToElements()
+               .Cast<Element>()
+               .Where(e => e.CanBeHidden(view) && e.Category != null)  // doc = OpenDocumentFile() 으로 open 한 경우 doc.ActiveView == null 이다. 이때 ActiveView 대신 view 인자를 사용 
                .ToList();
             }
         }

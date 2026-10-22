@@ -10,6 +10,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Core\ProcessGeometry.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extend\DatabaseUtil.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extend\MyGlTFExportContext.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Materials\MaterialTexture.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)EportUtils\ElementValidations.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Export\BinFile.cs" />
@@ -50,7 +52,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)Transform\ModelScale.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Utils\Analytics.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Utils\ClickUpFormSender.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Utils\DatabaseUtil.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Utils\DirectoryUtils.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Utils\ExportLog.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Utils\Hyperlink.cs" />
@@ -80,9 +81,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)Model\MovableObjects.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Model\Room.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Utils\GLTFExportUtils.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Windows\MainWindow.xaml.cs">
-      <DependentUpon>MainWindow.xaml</DependentUpon>
-    </Compile>
     <Compile Include="$(MSBuildThisFileDirectory)Utils\Collectors.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Utils\Util.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ViewModel\UnitsViewModel.cs" />
@@ -108,10 +106,6 @@
   </ItemGroup>
   <ItemGroup>
     <Page Include="$(MSBuildThisFileDirectory)Windows\Resources.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="$(MSBuildThisFileDirectory)Windows\MainWindow.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

@@ -41,8 +41,7 @@ namespace Common_glTF_Exporter.Core
             if (preferences.properties)
             {
                 Dictionary<string, string> parameters;
-                bool bSaveParamToDb = true; // 속성들을 DB에 저장 
-                if (bSaveParamToDb) // Dictionary에 모아놓고 Finish() 에서 한번에 insert 한다 
+                if (preferences.bParametersToDB) // Dictionary에 모아놓고 Finish() 에서 한번에 insert 한다 
                 { // Node에는 UniqueId 하나만 저장 
                     parameters = new Dictionary<string, string>();
                     parameters["UniqueId"] = currentElement.UniqueId;

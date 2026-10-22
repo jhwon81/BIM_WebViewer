@@ -2,10 +2,12 @@
 {
     using Autodesk.Revit.DB;
     using Autodesk.Revit.UI;
+    using Autodesk.Revit.UI.Events;
     using Autodesk.Windows;
     using Common_glTF_Exporter;
     using Common_glTF_Exporter.Service;
     using Common_glTF_Exporter.Version;
+    using RED;
     using System;
     using System.IO;
     using System.Linq;
@@ -77,6 +79,8 @@
 
             // -- Events Subscription
             application.ViewActivated += Application_ViewActivated;
+            application.ControlledApplication.FailuresProcessing += ControlledApplication_FailuresProcessing;
+            application.DialogBoxShowing += Application_DialogBoxShowing;
 
             Autodesk.Windows.RibbonControl ribbon = Autodesk.Windows.ComponentManager.Ribbon;
             Autodesk.Windows.RibbonTab tab = ribbon.Tabs.FirstOrDefault(tabAbout => tabAbout.Id.Contains("e-verse"));
@@ -101,6 +105,7 @@
                 pushDataButton.SetContextualHelp(contexHelp);
                 pushDataButton.ToolTip = "Export 3D elements to glTF.";
                 pushDataButton.LongDescription = "Export any 3D model to use in the cloud or in any other tools like Unity or Unreal.";
+                pushDataButton.AvailabilityClassName = typeof(AvailabilityZeroDocument).FullName; // 열려있는 rvt 파일이 하나도 없는 상태에서도 버튼 활성화 
 
                 leiaPanel.AddItem(pushDataButton);
             }
@@ -110,18 +115,43 @@
             return Result.Succeeded;
         }
 
+        private void Application_DialogBoxShowing(object sender, Autodesk.Revit.UI.Events.DialogBoxShowingEventArgs e)
+        { // Revit 팝업창 차단 
+            bool bRes;
+            if (e is TaskDialogShowingEventArgs taskArgs)
+            {
+                if (taskArgs.DialogId.Equals("TaskDialog_Unresolved_References"))
+                {
+                    bRes = taskArgs.OverrideResult(1002); // Ignore and continue opening the project 
+                    Log.d(bRes);
+                }
+            }
+        }
+
+        private void ControlledApplication_FailuresProcessing(object sender, Autodesk.Revit.DB.Events.FailuresProcessingEventArgs e)
+        { // 경고 제거하여 팝업창 차단 
+            string message;
+            FailuresAccessor accessor = e.GetFailuresAccessor();
+            foreach (var failure in accessor.GetFailureMessages())
+            {
+                message = $"Severity={failure.GetSeverity()}, Description={failure.GetDescriptionText()} DefinitionId={failure.GetFailureDefinitionId()}";
+                Log.d(message);
+            }
+            accessor.DeleteAllWarnings();
+            Log.d("accessor.DeleteAllWarnings();");
+        }
 
         private void Application_ViewActivated(object sender, Autodesk.Revit.UI.Events.ViewActivatedEventArgs e)
         {
             Document = e.Document;
 
-//#pragma warning disable CS4014
-//            if (!versionAlreadyValidated)
-//            {
-//                VersionValidation.Run();
-//                versionAlreadyValidated = !versionAlreadyValidated;
-//            }
-//#pragma warning restore CS4014
+            //#pragma warning disable CS4014
+            //            if (!versionAlreadyValidated)
+            //            {
+            //                VersionValidation.Run();
+            //                versionAlreadyValidated = !versionAlreadyValidated;
+            //            }
+            //#pragma warning restore CS4014
         }
 
         private BitmapSource CreateLogo(string logoPath, double size = 25)
