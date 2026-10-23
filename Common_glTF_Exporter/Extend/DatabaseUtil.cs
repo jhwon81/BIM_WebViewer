@@ -44,7 +44,6 @@ namespace Revit_glTF_Exporter
         public static string insert_table_sql_path = @"C:\Users\vx\Documents\[77] Programming\revit-glTF-exporter-master\SQL\INSERT_EnumType.sql";
 
         public static HashSet<ElementId> _proecessedElements = new HashSet<ElementId>();
-        public static int iSkipElements;
         public static List<string> lstSql = new List<string>();
 
         public static RvtFileDTO rvtFileDTO = null;
@@ -54,7 +53,6 @@ namespace Revit_glTF_Exporter
         public static void Clear()
         {
             _proecessedElements.Clear();
-            iSkipElements = 0;
             lstSql.Clear();
         }
 
@@ -65,7 +63,12 @@ namespace Revit_glTF_Exporter
             Key,
             Value
         }
-
+        public static void AddFile(string PathName, string FileName)
+        {
+            rvtFileDTO = new RvtFileDTO();
+            rvtFileDTO.Path = PathName;
+            rvtFileDTO.Name = Path.GetFileName(rvtFileDTO.Path);
+        }
         public static void AddFile(Document doc)
         {
             rvtFileDTO = new RvtFileDTO();
@@ -73,6 +76,11 @@ namespace Revit_glTF_Exporter
             rvtFileDTO.Name = Path.GetFileName(rvtFileDTO.Path);
         }
 
+
+        public static void AddElement(int elemId)
+        {
+            rvtFileDTO.lstElementId.Add(elemId);
+        }
         public static void AddElement(Element elem)
         {
             ElementDTO elemDTO = new ElementDTO();
@@ -119,7 +127,7 @@ namespace Revit_glTF_Exporter
                     elemDTO.Parameters.Add(paramDTO);
                 }
             }
-            rvtFileDTO.Elements.Add(elemDTO);
+            rvtFileDTO.lstElementDTO.Add(elemDTO);
         }
 
         /// <summary>
@@ -140,7 +148,7 @@ namespace Revit_glTF_Exporter
                     lstSql.Add($"INSERT INTO T4_File(Path, Name) VALUES('{Path}', '{Name}');");
                 }
                 { // 2. INSERT - Element 정보 
-                    List<ElementDTO> elements = rvtFileDTO.Elements;
+                    List<ElementDTO> elements = rvtFileDTO.lstElementDTO;
                     ElementDTO elemDTO;
                     Point3dDTO pt;
                     int i1;
@@ -707,13 +715,13 @@ namespace Revit_glTF_Exporter
                     }
                     catch (Exception ex)
                     {
-                        ExportLog.WriteException(ex);
+                        Log.d(ex);
                     }
                 });
             }
             catch (Exception ex)
             {
-                ExportLog.WriteException(ex);
+                Log.d(ex);
             }
         } // InsertAsync(Dictionary<string, string> dict) 
     }

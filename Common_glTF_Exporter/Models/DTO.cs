@@ -7,7 +7,8 @@ namespace Revit_glTF_Exporter.Models
         public string Path { get; set; }
         public string Name { get; set; }
 
-        public List<ElementDTO> Elements { get; set; } = new List<ElementDTO>();
+        public List<int> lstElementId { get; set; } = new List<int>();
+        public List<ElementDTO> lstElementDTO { get; set; } = new List<ElementDTO>();
     }
 
     public class ElementDTO

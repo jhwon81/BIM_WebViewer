@@ -17,8 +17,6 @@ using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
-using System.Windows.Controls;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.Tab;
 using Buffer = glTF.Manipulator.Schema.Buffer;
 
 namespace Common_glTF_Exporter.Core
@@ -36,9 +34,9 @@ namespace Common_glTF_Exporter.Core
 
         public bool isLink { get; private set; }
 
-        private Preferences preferences;
+        public Preferences preferences; // public으로 변경 
 
-        private Document currentDocument;
+        public Document currentDocument; // public으로 변경 
         private Autodesk.Revit.DB.View currentView;
         private Element currentElement;
         private BaseMaterial currentMaterial;
@@ -104,8 +102,6 @@ namespace Common_glTF_Exporter.Core
         /// <returns>TRUE if starded.</returns>
         public bool Start()
         {
-            //preferences = Common_glTF_Exporter.Settings.GetInfo(); // 설정값을 여기에서 읽기, rvt 파일별로 매번 다른 설정 적용 가능 
-
             cancelation = false;
             transformStack.Push(Autodesk.Revit.DB.Transform.Identity);
 
@@ -131,14 +127,6 @@ namespace Common_glTF_Exporter.Core
 
             materials.AddOrUpdateCurrentMaterial(currentMaterial.uuid, currentMaterial, false);
 
-            {
-                DatabaseUtil.Clear(); // Finish() 에서 호출해야할까? 
-                if (preferences.bParametersToDB)
-                { // 
-                    // Files 테이블에 현재 파일 정보 추가 
-                    DatabaseUtil.AddFile(currentDocument);
-                }
-            }
             return true;
         }
 
@@ -154,13 +142,6 @@ namespace Common_glTF_Exporter.Core
                 if (cancelation)
                 {
                     return;
-                }
-                if (preferences.bParametersToDB)
-                { // DB에 저장 
-                  //var task = DatabaseUtil.InsertAsync(parameters);
-                    DatabaseUtil.Commit();
-                    string jsonPath = $@"{DatabaseUtil.dir}\{RED.Globals.TimeStamp(0)} {nameof(RvtFileDTO)}_{Path.GetFileNameWithoutExtension(DatabaseUtil.rvtFileDTO.Path)}.json";
-                    DatabaseUtil.Export(jsonPath, DatabaseUtil.rvtFileDTO);
                 }
 
                 Buffer buffer = new Buffer();
@@ -211,11 +192,9 @@ namespace Common_glTF_Exporter.Core
 
             if (!isLink)
             {
-                if (!currentElement.IsHidden(currentView) &&
-                    currentView.IsElementVisibleInTemporaryViewMode(TemporaryViewMode.TemporaryHideIsolate,
-                    elementId))
+                if (!currentElement.IsHidden(currentView) && currentView.IsElementVisibleInTemporaryViewMode(TemporaryViewMode.TemporaryHideIsolate, elementId))
                 {
-                    //ProgressBarWindow.ViewModel.ProgressBarValue++;
+
                 }
             }
 
@@ -239,32 +218,7 @@ namespace Common_glTF_Exporter.Core
                 return;
             }
 
-            if (true)
-            {
-                // IExportContext에서 형상정보 추출시 동일한 Element를 중복 순회할 수 있다 
-                ProcessGeometry.ProcessNodeDB(nodes, rootNode, meshes, preferences, globalBuffer, bufferViews, accessors, materials, currentGeometry, currentElement);
-
-                if (preferences.bParametersToDB)
-                {
-                    DatabaseUtil.AddElement(currentElement);
-                }
-            }
-            else
-            {
-                if (DatabaseUtil._proecessedElements.Add(elementId))
-                {
-                    ProcessGeometry.ProcessNodeDB(nodes, rootNode, meshes, preferences, globalBuffer, bufferViews, accessors, materials, currentGeometry, currentElement);
-
-                    if (preferences.bParametersToDB)
-                    {
-                        DatabaseUtil.AddElement(currentElement);
-                    }
-                }
-                else
-                { // 중복값 존재 
-                    DatabaseUtil.iSkipElements++;
-                }
-            }
+            ProcessGeometry.ProcessNode(nodes, rootNode, meshes, preferences, globalBuffer, bufferViews, accessors, materials, currentGeometry, currentElement);
 
             currentGeometry.Reset();
             currentVertices.Reset();
@@ -388,7 +342,6 @@ namespace Common_glTF_Exporter.Core
 
         public RenderNodeAction OnLinkBegin(LinkNode node)
         {
-            ExportLog.Write($"On LinkBegin {node.NodeName}");
             // 현재 문서를 저장한 후 링크 문서로 전환
             documentStack.Push(currentDocument);
             currentDocument = node.GetDocument();
@@ -402,8 +355,6 @@ namespace Common_glTF_Exporter.Core
 
         public void OnLinkEnd(LinkNode node)
         {
-            ExportLog.Write($"On LinkEnd {node.NodeName}");
-
             transformStack.Pop();
 
             // 링크 진입 직전의 문서로 복원

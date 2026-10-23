@@ -1,7 +1,6 @@
 ﻿using Autodesk.Revit.DB;
 using Common_glTF_Exporter.Model;
 using Common_glTF_Exporter.Utils;
-using Common_glTF_Exporter.Windows.MainWindow;
 using glTF.Manipulator.GenericSchema;
 using glTF.Manipulator.Schema;
 using glTF.Manipulator.Utils;
@@ -22,7 +21,7 @@ namespace Common_glTF_Exporter.Core
         /// Element 속성정보들을 DB에 저장 
         /// Element.Parameters 속성정보들중에 Element.UniqueId 값 하나만 Node에 저장하고 나머지 속성정보들은 DB에 저장. 
         /// 
-        public static void ProcessNodeDB(
+        public static void ProcessNode(
             IndexedDictionary<Node> nodes,
             Node rootNode,
             IndexedDictionary<glTF.Manipulator.Schema.Mesh> meshes,
@@ -38,24 +37,15 @@ namespace Common_glTF_Exporter.Core
 
             Extras extras = new Extras();
 
-            if (preferences.properties)
+            if (preferences.properties)///////////////////////////////////////////////////////////////////////
             {
                 Dictionary<string, string> parameters;
-                if (preferences.bParametersToDB) // Dictionary에 모아놓고 Finish() 에서 한번에 insert 한다 
-                { // Node에는 UniqueId 하나만 저장 
+                { // Node - UniqueId 하나만 저장 
                     parameters = new Dictionary<string, string>();
                     parameters["UniqueId"] = currentElement.UniqueId;
                     extras.parameters = parameters;
                 }
-                else
-                { // Node - UniqueId, Category를 포함한 모든 속성들 저장 
-                    parameters = Util.GetElementParameters(currentElement, true);
-                    parameters["UniqueId"] = currentElement.UniqueId;
-                    if (currentElement.Category != null)
-                        parameters["Category"] = currentElement.Category.Name;
-                    extras.parameters = parameters;
-                }
-            }
+            })/////////////////////////////////////////////////////////////////////////////////////////////////
 
             Node newNode = new Node()
             {

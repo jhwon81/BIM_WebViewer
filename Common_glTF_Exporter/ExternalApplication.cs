@@ -6,7 +6,6 @@
     using Autodesk.Windows;
     using Common_glTF_Exporter;
     using Common_glTF_Exporter.Service;
-    using Common_glTF_Exporter.Version;
     using RED;
     using System;
     using System.IO;
@@ -61,10 +60,6 @@
         /// <returns>Result.</returns>
         public Result OnShutdown(UIControlledApplication application)
         {
-            if (!string.IsNullOrEmpty(InstallerRoute))
-            {
-                RunLocalFile.Action(InstallerRoute);
-            }
             return Result.Succeeded;
         }
 

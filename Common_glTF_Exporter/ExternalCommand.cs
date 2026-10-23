@@ -206,7 +206,7 @@
                 exporter.Export(exportView as View); // GLTFExportContext doc.ActiveView 를 사용하는데 doc.ActiveView 는 읽기전용이라 설정 불가.. 
             }
 
-            if (preferences.bParametersToDB)
+            if (preferences.bToDB)
             { // 열거형 타입들의 값들을 json 으로 추출 
                 string jsonPath = $@"{DatabaseUtil.dir}\{RED.Globals.TimeStamp(0)} {nameof(RvtFileDTO)}_{Path.GetFileNameWithoutExtension(DatabaseUtil.rvtFileDTO.Path)}.json";
                 DatabaseUtil.EnumTypes_JSON(doc, jsonPath);
@@ -281,7 +281,7 @@
                 exporter.Export(exportView as View); // GLTFExportContext doc.ActiveView 를 사용하는데 doc.ActiveView 는 읽기전용이라 설정 불가.. 
             }
 
-            if (preferences.bParametersToDB)
+            if (preferences.bToDB)
             { // 열거형 타입들의 값들을 json 으로 추출 
                 string jsonPath = $@"{DatabaseUtil.dir}\{RED.Globals.TimeStamp(0)} {nameof(RvtFileDTO)}_{Path.GetFileNameWithoutExtension(DatabaseUtil.rvtFileDTO.Path)}.json";
                 DatabaseUtil.EnumTypes_JSON(doc, jsonPath);
