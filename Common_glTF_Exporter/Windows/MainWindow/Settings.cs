@@ -50,20 +50,10 @@
                     preferenceType.GetProperty(propertyName).SetValue(preferences, tempvalue);
                 }
 
-                if (
-                #if REVIT2019 || REVIT2020
-                property.PropertyType == typeof(DisplayUnitType))
-                #else
-                property.PropertyType == typeof(ForgeTypeId))
-                #endif
+                if (property.PropertyType == typeof(ForgeTypeId))
                 {
                     string result = SettingsConfig.GetValue(propertyName).ToString();
-
-                    #if REVIT2019 || REVIT2020
-                    Enum.TryParse(result, out DisplayUnitType unitStatus);
-                    #else
                     ForgeTypeId unitStatus = new ForgeTypeId(result);
-                    #endif
                     preferenceType.GetProperty(propertyName).SetValue(preferences, unitStatus);
                 }
 

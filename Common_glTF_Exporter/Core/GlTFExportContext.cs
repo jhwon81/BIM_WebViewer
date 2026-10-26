@@ -34,11 +34,11 @@ namespace Common_glTF_Exporter.Core
 
         public bool isLink { get; private set; }
 
-        public Preferences preferences; // public으로 변경 
+        public Preferences preferences;             // public으로 변경 
 
-        public Document currentDocument; // public으로 변경 
-        private Autodesk.Revit.DB.View currentView;
-        private Element currentElement;
+        public Document currentDocument;            // public으로 변경 
+        public Autodesk.Revit.DB.View currentView;  // public으로 변경 
+        public Element currentElement;              // public으로 변경 
         private BaseMaterial currentMaterial;
         private Stack<Autodesk.Revit.DB.Transform> transformStack = new Stack<Autodesk.Revit.DB.Transform>();
         private readonly Stack<Document> documentStack = new Stack<Document>();
@@ -102,30 +102,37 @@ namespace Common_glTF_Exporter.Core
         /// <returns>TRUE if starded.</returns>
         public bool Start()
         {
-            cancelation = false;
-            transformStack.Push(Autodesk.Revit.DB.Transform.Identity);
+            try
+            {
+                cancelation = false;
+                transformStack.Push(Autodesk.Revit.DB.Transform.Identity);
 
-            // Creation Root Node
-            rootNode = new Node();
-            rootNode.name = "rootNode";
-            rootNode.rotation = ModelRotation.Get(preferences.flipAxis);
-            rootNode.scale = ModelScale.Get(preferences);
-            rootNode.translation = ModelTraslation.GetPointToRelocate(currentDocument, currentView, rootNode.scale[0], preferences);
-            rootNode.children = new List<int>();
+                // Creation Root Node
+                rootNode = new Node();
+                rootNode.name = "rootNode";
+                rootNode.rotation = ModelRotation.Get(preferences.flipAxis);
+                rootNode.scale = ModelScale.Get(preferences);
+                rootNode.translation = ModelTraslation.GetPointToRelocate(currentDocument, currentView, rootNode.scale[0], preferences);
+                rootNode.children = new List<int>();
 
-            nodes.AddOrUpdateCurrent("rootNode", rootNode);
+                nodes.AddOrUpdateCurrent("rootNode", rootNode);
 
-            // Creation default scene
-            Scene defaultScene = new Scene();
-            defaultScene.nodes.Add(0);
-            scenes.Add(defaultScene);
+                // Creation default scene
+                Scene defaultScene = new Scene();
+                defaultScene.nodes.Add(0);
+                scenes.Add(defaultScene);
 
-            currentGeometry = new IndexedDictionary<GeometryDataObject>();
-            currentVertices = new IndexedDictionary<VertexLookupIntObject>();
+                currentGeometry = new IndexedDictionary<GeometryDataObject>();
+                currentVertices = new IndexedDictionary<VertexLookupIntObject>();
 
-            currentMaterial = GLTFExportUtils.CreateDefaultGLTFMaterial(1, true);
+                currentMaterial = GLTFExportUtils.CreateDefaultGLTFMaterial(1, true);
 
-            materials.AddOrUpdateCurrentMaterial(currentMaterial.uuid, currentMaterial, false);
+                materials.AddOrUpdateCurrentMaterial(currentMaterial.uuid, currentMaterial, false);
+            }
+            catch (Exception e)
+            {
+                Log.d(e);
+            }
 
             return true;
         }
@@ -161,8 +168,8 @@ namespace Common_glTF_Exporter.Core
                 buffers.Add(buffer);
 
                 if (bufferViews.Count != 0)
-                { // File 출력은 비동기 처리 하자 
-                    FileExport.Run(preferences, bufferViews, buffers, globalBuffer, scenes, nodes, meshes, materials, accessors, textures, images);
+                {
+                    FileExport.Run(preferences, preferences.format, preferences.dirOutput, preferences.fileName, bufferViews, buffers, globalBuffer, scenes, nodes, meshes, materials, accessors, textures, images);
                     Compression.Run(preferences);
                 }
             }

@@ -1,5 +1,4 @@
 ﻿using Common_glTF_Exporter.Utils;
-using Common_glTF_Exporter.Windows.MainWindow;
 using glTF.Manipulator.GenericSchema;
 using glTF.Manipulator.Schema;
 using Newtonsoft.Json;

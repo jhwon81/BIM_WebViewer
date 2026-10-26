@@ -22,6 +22,10 @@ namespace Common_glTF_Exporter.Export
 
         public static void Run(
             Preferences preferences,
+            FormatEnum format,
+            string dirOutput,
+            string fileName,
+
             List<BufferView> bufferViews,
             List<Buffer> buffers,
             GLTFBinaryData binaryFileData,
@@ -33,20 +37,21 @@ namespace Common_glTF_Exporter.Export
             List<Texture> textures,
             List<glTFImage> images)
         {
-            if (preferences.format == FormatEnum.gltf)
+            if (format == FormatEnum.gltf)
             {
                 string fileDirectory, gltfJson, gltfName;
                 UTF8Encoding utf8WithoutBom;
-                try // "Arithmetic operation resulted in an overflow." 예외가 glTF 에서만 발생하나?? glb 에서는 이런 예외 없었던것같은데. 
+                try
                 {
-                    BufferConfig.Run(bufferViews, buffers, preferences);
-                    fileDirectory = string.Concat(preferences.path, BIN);
-                    BinFile.Create(fileDirectory, binaryFileData); // 여기서 "Arithmetic operation resulted in an overflow." 예외 
+                    string path = string.Concat(dirOutput, "\\", fileName); // 확장자 제외한 path 
+                    BufferConfig.Run(bufferViews, buffers, format, fileName);
+                    fileDirectory = string.Concat(path, BIN);
+                    BinFile.Create(fileDirectory, binaryFileData);
                     gltfJson = GltfJson.Get(scenes, nodes.List, meshes.List, materials.List, buffers, bufferViews, accessors, textures, images, preferences);
-                    gltfName = string.Concat(preferences.path, GLTF);
+                    gltfName = string.Concat(path, GLTF);
                     utf8WithoutBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
                     File.WriteAllText(gltfName, gltfJson, utf8WithoutBom);
-                    Log.d($"fileDirectory[{fileDirectory}] gltfName[{gltfName}]");
+                    Log.d($"[{fileDirectory}] [{gltfName}] 저장완료");
                 }
                 catch (Exception ex)
                 {
@@ -57,9 +62,9 @@ namespace Common_glTF_Exporter.Export
             {
                 try
                 {
-                    BufferConfig.Run(bufferViews, buffers, preferences);
+                    BufferConfig.Run(bufferViews, buffers, format, fileName);
                     string gltfJson = GltfJson.Get(scenes, nodes.List, meshes.List, materials.List, buffers, bufferViews, accessors, textures, images, preferences);
-                    GlbFile.Create(preferences, binaryFileData, gltfJson);
+                    GlbFile.Create(dirOutput, fileName, binaryFileData, gltfJson);
                 }
                 catch (Exception ex)
                 {

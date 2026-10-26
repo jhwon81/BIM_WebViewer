@@ -1,5 +1,4 @@
 ﻿using Common_glTF_Exporter.Model;
-using Common_glTF_Exporter.Windows.MainWindow;
 using dracowrapper;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -443,22 +442,23 @@ namespace Common_glTF_Exporter.Export
     {
         public static void Compress(Preferences preferences)
         {
+            string path = string.Concat(preferences.dirOutput, preferences.fileName);
             List<string> files = new List<string>();
             string fileToCompress;
             string fileToCompressTemp;
 
             if (preferences.format == FormatEnum.gltf)
             {
-                fileToCompress = preferences.path + ".gltf";
-                fileToCompressTemp = preferences.path + "Temp.gltf";
+                fileToCompress = path + ".gltf";
+                fileToCompressTemp = path + "Temp.gltf";
 
-                files.Add(preferences.path + ".bin");
+                files.Add(path + ".bin");
                 files.Add(fileToCompress);
             }
             else
             {
-                fileToCompress = preferences.path + ".glb";
-                fileToCompressTemp = preferences.path + "Temp.glb";
+                fileToCompress = path + ".glb";
+                fileToCompressTemp = path + "Temp.glb";
                 files.Add(fileToCompress);
             }
 
@@ -519,7 +519,7 @@ namespace Common_glTF_Exporter.Export
             if (preferences.format == FormatEnum.gltf)
             {
                 string binTemp = fileToCompressTemp.Replace(".gltf", ".bin");
-                string binFinal = preferences.path + ".bin";
+                string binFinal = path + ".bin";
 
                 if (File.Exists(binTemp))
                 {

@@ -1,5 +1,4 @@
 ﻿using Common_glTF_Exporter.Model;
-using Common_glTF_Exporter.Windows.MainWindow;
 using System.IO;
 using System.Reflection;
 using System.Collections.Generic;
@@ -12,22 +11,23 @@ namespace Common_glTF_Exporter.Export
     {
         public static void Compress(Preferences preferences)
         {
+            string path = string.Concat(preferences.dirOutput, preferences.fileName);
             List<string> files = new List<string>();
             string fileToCompress;
             string fileToCompressTemp;
 
             if (preferences.format == FormatEnum.gltf)
             {
-                fileToCompress = string.Concat(preferences.path, ".gltf");
-                fileToCompressTemp = string.Concat(preferences.path, "Temp.gltf");
+                fileToCompress = string.Concat(path, ".gltf");
+                fileToCompressTemp = string.Concat(path, "Temp.gltf");
 
-                files.Add(string.Concat(preferences.path, ".bin"));
+                files.Add(string.Concat(path, ".bin"));
                 files.Add(fileToCompress);
             }
             else
             {
-                fileToCompress = string.Concat(preferences.path, ".glb");
-                fileToCompressTemp = string.Concat(preferences.path, "Temp.glb");
+                fileToCompress = string.Concat(path, ".glb");
+                fileToCompressTemp = string.Concat(path, "Temp.glb");
                 files.Add(fileToCompress);
             }
 

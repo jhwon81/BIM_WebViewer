@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Text;
 using System.Windows.Forms;
-using Common_glTF_Exporter.Windows.MainWindow;
 using Revit_glTF_Exporter;
 
 namespace Common_glTF_Exporter.Transform

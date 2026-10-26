@@ -5,7 +5,6 @@ using Common_glTF_Exporter.Export;
 using Common_glTF_Exporter.Model;
 using Common_glTF_Exporter.Transform;
 using Common_glTF_Exporter.Utils;
-using Common_glTF_Exporter.Windows.MainWindow;
 using glTF.Manipulator.Schema;
 using glTF.Manipulator.Utils;
 using Revit_glTF_Exporter;

@@ -1,6 +1,5 @@
 ﻿namespace Common_glTF_Exporter.Export
 {
-    using Common_glTF_Exporter.Windows.MainWindow;
     using System.Collections.Generic;
     using System.IO;
     using System.IO.Compression;
@@ -17,19 +16,20 @@
             List<string> files = new List<string>();
             try
             {
-                string zipFile = string.Concat(preferences.path, ".zip");
+                string path = string.Concat(preferences.dirOutput, preferences.fileName);
+                string zipFile = string.Concat(path, ".zip");
 
                 if (preferences.format == FormatEnum.gltf)
                 {
-                    string gltfFile = string.Concat(preferences.path, ".gltf");
-                    string binFile = string.Concat(preferences.path, ".bin");
+                    string gltfFile = string.Concat(path, ".gltf");
+                    string binFile = string.Concat(path, ".bin");
 
                     files.Add(gltfFile);
                     files.Add(binFile);
                 }
                 else
                 {
-                    string glbFile = string.Concat(preferences.path, ".glb");
+                    string glbFile = string.Concat(path, ".glb");
                     files.Add(glbFile);
                 }
 

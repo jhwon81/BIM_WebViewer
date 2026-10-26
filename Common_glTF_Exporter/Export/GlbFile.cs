@@ -6,7 +6,7 @@ using System.Text;
 using System.Windows.Forms;
 using Common_glTF_Exporter.Core;
 using Common_glTF_Exporter.Utils;
-using Common_glTF_Exporter.Windows.MainWindow;
+//using Common_glTF_Exporter.Windows.MainWindow;
 using glTF.Manipulator.GenericSchema;
 using RED;
 
@@ -36,14 +36,43 @@ namespace Common_glTF_Exporter.Export
         // 
         // 파일 스트림에 write 하는 방식으로 개선 필요함 
         // 
-        public static void Create(Preferences preferences, GLTFBinaryData binaryFileData, string json)
+        //public static void Create(Preferences preferences, GLTFBinaryData binaryFileData, string json)
+        //{ // 두 함수에서 배열들의 exportArray 길이값 동일한지 체크 
+        //    try
+        //    {
+        //        string path = string.Concat(preferences.dirOutput, preferences.fileName);
+        //        byte[] jsonChunk = GlbJsonInfo.Get(json);
+        //        byte[] binChunk = GlbBinInfo.Get(binaryFileData);
+        //        byte[] headerChunk = GlbHeaderInfo.Get(jsonChunk, binChunk);
+        //        string fileDirectory = string.Concat(path, ".glb");
+        //        int totalLength = headerChunk.Length + jsonChunk.Length + binChunk.Length; // 필요한 메모리 버퍼 크기를 미리 정확하게 계산 (int 범위 내) 
+        //        byte[] exportArray = new byte[totalLength]; // 정확한 크기만큼 메모리 할당 
+
+        //        // Buffer.BlockCopy를 사용하여 빠르게 메모리 복사 (LINQ보다 수십 배 빠름)  바로 아래처럼 3개의 스트림을 순서대로 이어서 쓴다 
+        //        // exportArray : |--- headerChunk ---|------------------------ jsonChunk ------------------------|------ binChunk ------| 
+        //        // 
+        //        Buffer.BlockCopy(headerChunk, 0, exportArray, 0, headerChunk.Length); // exportArray 메모리에 headerChunk 복사 
+        //        Buffer.BlockCopy(jsonChunk, 0, exportArray, headerChunk.Length, jsonChunk.Length); // exportArray 메모리에 jsonChunk 복사 
+        //        Buffer.BlockCopy(binChunk, 0, exportArray, headerChunk.Length + jsonChunk.Length, binChunk.Length); // exportArray 메모리에 binChunk 복사 
+
+        //        File.WriteAllBytes(fileDirectory, exportArray);
+        //        Log.d($"fileDirectory[{fileDirectory}]");
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        Log.d(ex);
+        //    }
+        //}
+
+        public static void Create(string dirOutput, string fileName, GLTFBinaryData binaryFileData, string json)
         { // 두 함수에서 배열들의 exportArray 길이값 동일한지 체크 
             try
             {
+                string path = string.Concat(dirOutput, "\\", fileName);
                 byte[] jsonChunk = GlbJsonInfo.Get(json);
                 byte[] binChunk = GlbBinInfo.Get(binaryFileData);
                 byte[] headerChunk = GlbHeaderInfo.Get(jsonChunk, binChunk);
-                string fileDirectory = string.Concat(preferences.path, ".glb");
+                string fileDirectory = string.Concat(path, ".glb");
                 int totalLength = headerChunk.Length + jsonChunk.Length + binChunk.Length; // 필요한 메모리 버퍼 크기를 미리 정확하게 계산 (int 범위 내) 
                 byte[] exportArray = new byte[totalLength]; // 정확한 크기만큼 메모리 할당 
 
@@ -55,7 +84,7 @@ namespace Common_glTF_Exporter.Export
                 Buffer.BlockCopy(binChunk, 0, exportArray, headerChunk.Length + jsonChunk.Length, binChunk.Length); // exportArray 메모리에 binChunk 복사 
 
                 File.WriteAllBytes(fileDirectory, exportArray);
-                Log.d($"fileDirectory[{fileDirectory}]");
+                Log.d($"[{fileDirectory}] 저장완료");
             }
             catch (Exception ex)
             {

@@ -94,9 +94,9 @@ namespace Common_glTF_Exporter.Utils
                 { "properties",  "false" },
                 { "relocateTo0", "false" },
                 { "flipAxis",    "true"  },
-                { "units",       "null"  },
+                { "units",       "autodesk.unit.unit:meters-1.0.0"  },
                 { "compression", "none"  },
-                { "path",        Environment.GetFolderPath(Environment.SpecialFolder.Desktop) },
+                { "path",        "D:/3D files" },
                 { "fileName",    "3dExport" },
                 { "runs",        "0" },
                 { "user",        "user01" },
@@ -105,7 +105,11 @@ namespace Common_glTF_Exporter.Utils
                 { "rvtPath",     "null" },
                 { "bOpenAndActiveDocument", "false" },
                 { "bAppendRvtPath", "true" },
-                { "bParametersToDB", "false" },
+                { "bToDB", "true" },
+                { "dbpath", "null" },
+                { "dirSqlFile", "C:/Users/vx/Documents/[77] Programming/revit-glTF-exporter-master_00/SQL" },
+                { "dirInput", "D:/Revit 2023 Samples" },
+                { "dirOutput", "D:/3D files" },
             };
 
             var doc = new XmlDocument();

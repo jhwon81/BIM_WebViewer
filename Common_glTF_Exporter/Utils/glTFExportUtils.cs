@@ -6,7 +6,6 @@
     using Autodesk.Revit.DB;
     using Common_glTF_Exporter.Core;
     using Common_glTF_Exporter.Model;
-    using Common_glTF_Exporter.Windows.MainWindow;
     using glTF.Manipulator.GenericSchema;
     using glTF.Manipulator.Schema;
     using glTF.Manipulator.Utils;

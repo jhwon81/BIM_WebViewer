@@ -69,23 +69,19 @@ namespace Common_glTF_Exporter.Core
             Log.d($"doc[{doc.PathName}] view[{view.Name}]");
         }
 
-        public bool Start()
+        public bool Start() // 
         {
             bool bRes = _exporter.Start();
+            if (_exporter.preferences.bToDB)
             {
-                DatabaseUtil.Clear(); // Finish() 에서 호출해야할까? 
-                if (_exporter.preferences.bToDB)
-                { // 
-                    // Files 테이블에 현재 파일 정보 추가 
-                    DatabaseUtil.AddFile(_exporter.currentDocument);
-                }
+                DatabaseUtil.AddFile(_exporter.currentDocument);
             }
             Log.d(bRes);
 
             return bRes;
         }
 
-        public void Finish()
+        public void Finish() // 
         {
             _exporter.Finish();
             if (_exporter.preferences.bToDB)
@@ -94,8 +90,9 @@ namespace Common_glTF_Exporter.Core
             }
             if (true)
             { // RvtFileDTO 객체를 json 으로 저장하여 sql 쿼리문 생성할때 활용 가능 (Revit 띄우지 않고 일반 콘솔앱에서 sql 생성 테스트용) 
-                string jsonPath = $@"{DatabaseUtil.dir}\{RED.Globals.TimeStamp(0)} {nameof(RvtFileDTO)}_{Path.GetFileNameWithoutExtension(DatabaseUtil.rvtFileDTO.Path)}.json";
+                string jsonPath = $@"{DatabaseUtil.dir}\{RED.Globals.TimeStamp(0)} {Path.GetFileNameWithoutExtension(DatabaseUtil.rvtFileDTO.Path)}.json";
                 DatabaseUtil.Export(jsonPath, DatabaseUtil.rvtFileDTO);
+                Log.d(jsonPath);
             }
             Log.d();
         }
@@ -106,12 +103,22 @@ namespace Common_glTF_Exporter.Core
             return res;
         }
 
-        public void OnElementEnd(ElementId elementId)
+        public void OnElementEnd(ElementId elementId) // 
         {
             _exporter.OnElementEnd(elementId);
             if (_exporter.preferences.bToDB)
             {
-                DatabaseUtil.AddElement(elementId.IntegerValue);
+                if (_exporter.currentElement != null)
+                {
+                    DatabaseUtil.AddElement(_exporter.currentElement, _exporter.currentView);
+                }
+                else
+                {
+                    // OnElementBegin()의 ElementValidations.ShouldSkipElement(),
+                    // OnElementEnd()의 ElementValidations.ShouldOmitElement() 에서 걸러진 
+                    // Element 는 currentElement가 null 이므로 Skip 한다 
+
+                }
             }
         }
 
