@@ -8,7 +8,6 @@
     using Common_glTF_Exporter.Core;
     using Common_glTF_Exporter.Materials;
     using Common_glTF_Exporter.Utils;
-    using Common_glTF_Exporter.ViewModel;
     using RED;
     using Revit_glTF_Exporter.Models;
     using System;
@@ -16,8 +15,6 @@
     using System.Diagnostics;
     using System.IO;
     using System.Linq;
-    using System.Windows.Controls;
-    using System.Windows.Forms;
     using Application = Autodesk.Revit.ApplicationServices.Application;
     using View = Autodesk.Revit.DB.View;
 
@@ -25,7 +22,7 @@
     [Regeneration(RegenerationOption.Manual)]
     public class ExternalCommand : IExternalCommand
     {
-        static Preferences preferences = new Preferences();
+        Stopwatch swTotal = new Stopwatch();
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
             try
@@ -34,33 +31,27 @@
                 UIDocument uidoc = uiapp.ActiveUIDocument;
                 Application app = uiapp.Application;
 
-                //preferences = Common_glTF_Exporter.Settings.GetInfo(); // test 
                 {
-                    Log.d("시작");
-                    string dir = @"D:\Revit 2023 Samples";
-                    List<string> files = Directory.GetFiles(dir).ToList();
+                    swTotal.Start();
+                    MySettings.Read(); // MySettings.json 파일에서 설정값 업데이트, 명령마다 설정 다르게 적용 가능. 
+                    Log.d($"시작{Environment.NewLine}{MySettings.JsonString}");
+                    List<string> RvtFiles = Directory.GetFiles(MySettings.InputDir).ToList();
                     string path, docPathName, prevDocPathName = null;
-                    Document doc, activeDoc, prevDoc = null;
+                    Document doc, prevDoc = null;
                     bool bClose, bExists;
-                    UIDocument activeUIDoc;
-                    View activeView;
 
                     // 
-                    for (int i = 0; i < files.Count; i++)
+                    for (int i = 0; i < RvtFiles.Count; i++)
                     {
                         try
                         {
-                            path = files[i];
+                            path = RvtFiles[i];
                             Log.d(path);
                             bExists = File.Exists(path);
                             if (MySettings.Values.bOpenAndActiveDocument)
                             { // 활성 문서로 열기 
                                 BasicFileInfo info = BasicFileInfo.Extract(path);
-                                Log.d($"BasicFileInfo.IsWorkshared:{info.IsWorkshared}");
-                                {
-                                    uidoc = uiapp.OpenAndActivateDocument(path);
-                                }
-
+                                uidoc = uiapp.OpenAndActivateDocument(path);
                                 if (uidoc == null)
                                 {
                                     Log.d($"uidoc == null, [{path}] 파일 건너뜀.");
@@ -69,28 +60,21 @@
 
                                 doc = uidoc.Document;
                                 docPathName = doc.PathName;
-                                Log.d($"[{i + 1}/{files.Count}] [{doc.PathName}]");
+                                Log.d($"[{i + 1}/{RvtFiles.Count}] [{doc.PathName}]");
 
                                 if (prevDoc != null && prevDocPathName != null)
                                 {
                                     bClose = prevDoc.Close(false);
                                     Log.d($"[[{prevDocPathName}] [bClose: {bClose}]");
                                 }
-                                else
-                                {
-
-                                }
 
                                 if (CanExportActiveDocument(doc) == false)
                                 { // rfa 파일 제외 
                                     bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
-                                    Log.d($"[{i + 1}/{files.Count}] [{docPathName}] [bClose: {bClose}] Export Failed.");
+                                    Log.d($"[{i + 1}/{RvtFiles.Count}] [{docPathName}] [bClose: {bClose}] Export Failed.");
                                     continue;
                                 }
-                                { // 여기서 Export 진행 
-                                    ExportActiveDocument(uidoc);
-                                }
-
+                                ExportActiveDocument(uidoc);
                                 prevDoc = doc;
                                 prevDocPathName = docPathName;
                             } // 활성 문서 
@@ -98,37 +82,26 @@
                             { // 비활성 문서로 열기 
                                 doc = app.OpenDocumentFile(path);
                                 docPathName = doc.PathName;
-                                if (i == 0 && MySettings.Values.bToDB) // 한번만 json 으로 추출 
+                                if (i == 0 && MySettings.Values.bToDB & MySettings.Values.bExportModelDataToJson) // 한번만 json 으로 추출 
                                 { // 열거형 타입들의 값들을 json 으로 추출 (json 에 저장하고 콘솔앱에서 sql 쿼리문 생성 쉽게하도록하기 위해) 
-                                    string dbdir = DatabaseUtil.dir;
-                                    string TimeStamp = RED.Globals.TimeStamp(0);
-                                    //string name = nameof(RvtFileDTO);
-                                    string fileNameWithoutExt = "Revit_Enum";
-                                    string jsonPath = $@"{dbdir}\{TimeStamp} {fileNameWithoutExt}.json";
+                                    string dbdir = MySettings.OutputDir;
+                                    string fileNameWithoutExt = MySettings.Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} Revit_Enum" : "Revit_Enum";
+                                    string fileName = $"{fileNameWithoutExt}.json";
+                                    string jsonPath = Path.GetFullPath($@"{dbdir}\{fileName}");
                                     DatabaseUtil.EnumTypes_JSON(doc, jsonPath);
-
-                                    { // DB파일 없으면 생성, TABLE 생성 및 열거형 테이블 데이터 삽입 
-                                        string db_path = DatabaseUtil.dbpath;
-                                        if (DatabaseUtil.dbfile(db_path, doc))
-                                        {
-                                        }
-                                        else
-                                        { // db_path 파일, CREATE_TABLE.sql 파일 둘다 없는경우 명령 수행 불가. 
-                                        }
-                                    }
+                                    if (DatabaseUtil.dbfile(MySettings.DbPath, doc) == false) // DB파일 없으면 생성, TABLE 생성 및 열거형 테이블 데이터 삽입 
+                                        throw new Exception("db_path 파일, CREATE_TABLE.sql 파일 둘다 없는경우 명령 수행 불가!!");
                                 }
-                                Log.d($"[{i + 1}/{files.Count}] [{docPathName}]");
+                                Log.d($"[{i + 1}/{RvtFiles.Count}] [{docPathName}]");
                                 if (doc.IsFamilyDocument)
                                 { // rfa 파일 제외 
                                     bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
-                                    Log.d($"[{i + 1}/{files.Count}] [{docPathName}] [bClose: {bClose}] Export Failed.");
+                                    Log.d($"[{i + 1}/{RvtFiles.Count}] [{docPathName}] [bClose: {bClose}] Export Failed.");
                                     continue;
                                 }
-                                { // 여기서 Export 진행 
-                                    Export(doc);
-                                }
+                                Export(doc);
                                 bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
-                                Log.d($"[{i + 1}/{files.Count}] [{docPathName}] [bClose: {bClose}]");
+                                Log.d($"[{i + 1}/{RvtFiles.Count}] [{docPathName}] [bClose: {bClose}]");
                             } // 비활성 문서 
                         }
                         catch (Exception e)
@@ -136,8 +109,8 @@
                             Log.d(e);
                         }
                     } // for 
+                    Log.d($"Total Elapsed : {swTotal.Elapsed.ToString()}   RVT {RvtFiles.Count}개 추출완료");
                 }
-
                 return Result.Succeeded;
             }
             catch (Exception ex)
@@ -192,36 +165,11 @@
 
             {
                 GLTFExportContext.TexturePaths = TextureLocation.GetPaths(); // 클래스 정적 멤버라 한번만 초기화하면된다  @"Autodesk Shared\Materials\Textures\"   Material 이 Texture 인 경우 사용 
-                string dir = MySettings.Values.dirInput;
-                MySettings.Values.rvtPath = doc.PathName;
-                MySettings.Values.fileName = Path.GetFileNameWithoutExtension(MySettings.Values.rvtPath);
-                MySettings.Values.path = MySettings.Values.rvtPath.Replace(".rvt", ""); // 확장자 제거 
-                string rvtfileNameWithoutExt = MySettings.Values.fileName; // "Technical_school-current_m"
+                MySettings.RvtPath = doc.PathName;
+                string rvtfileNameWithoutExt = MySettings.RvtFileNameWithoutExt; // "Technical_school-current_m"
                 string outputFileNameWithoutExt = $"{RED.Globals.TimeStamp(0)} {rvtfileNameWithoutExt}"; // "261017_163100 Technical_school-current_m"
                 View3D exportView = view as View3D;
-                {
-                    preferences.materials = MySettings.Values.materials;
-                    preferences.compression = MySettings.Values.compression;
-                    preferences.path = MySettings.Values.path;
-                    preferences.batchId = MySettings.Values.batchId;
-                    preferences.fileName = MySettings.Values.fileName;
-                    preferences.flipAxis = MySettings.Values.flipAxis;
-                    preferences.units = MySettings.Values.units;
-                    preferences.grids = MySettings.Values.grids;
-                    preferences.format = MySettings.Values.format;
-                    preferences.normals = MySettings.Values.normals;
-                    preferences.relocateTo0 = MySettings.Values.relocateTo0;
-                    preferences.levels = MySettings.Values.levels;
-                    preferences.properties = MySettings.Values.properties;
-                    // 
-                    preferences.bToDB = MySettings.Values.bToDB;
-                    preferences.bAppendRvtPath = MySettings.Values.bAppendRvtPath;
-                    preferences.bOpenAndActiveDocument = MySettings.Values.bOpenAndActiveDocument;
-                    preferences.dirOutput = MySettings.Values.dirOutput;
-                    preferences.dirInput = MySettings.Values.dirInput;
-                    preferences.rvtPath = MySettings.Values.rvtPath;
-                }
-                MyGLTFExportContext ctx = new MyGLTFExportContext(doc, exportView, preferences);
+                MyGLTFExportContext ctx = new MyGLTFExportContext(doc, exportView);
                 CustomExporter exporter = new CustomExporter(doc, ctx);
                 exporter.ShouldStopOnError = false;
                 exporter.Export(exportView as View); // GLTFExportContext doc.ActiveView 를 사용하는데 doc.ActiveView 는 읽기전용이라 설정 불가.. 
@@ -239,42 +187,12 @@
             }
 
             {
-                //ComboUnits.Set(doc); // UnitTypeId.Meters.TypeId.ToString() "autodesk.unit.unit:meters-1.0.0" 으로 고정. SettingsConfig 파일에 unit 값 설정 
-                GLTFExportContext.TexturePaths = TextureLocation.GetPaths(); //  @"Autodesk Shared\Materials\Textures\"   Material 이 Texture 인 경우 사용 
-                //string dir = SettingsConfig.GetValue("dirOutput"); // "D:\3D files" gltf/glb 저장 경로 
-                string dir = MySettings.Values.dirInput;
-                //SettingsConfig.SetValue("rvtPath", doc.PathName);
-                MySettings.Values.rvtPath = doc.PathName;
-                MySettings.Values.fileName = Path.GetFileNameWithoutExtension(MySettings.Values.rvtPath);
-                MySettings.Values.path = MySettings.Values.rvtPath.Replace(".rvt", ""); // 확장자 제거 
-                string rvtfileNameWithoutExt = MySettings.Values.fileName; // "Technical_school-current_m"
+                GLTFExportContext.TexturePaths = TextureLocation.GetPaths(); // 클래스 정적 멤버라 한번만 초기화하면된다  @"Autodesk Shared\Materials\Textures\"   Material 이 Texture 인 경우 사용 
+                MySettings.RvtPath = doc.PathName;
+                string rvtfileNameWithoutExt = MySettings.RvtFileNameWithoutExt; // "Technical_school-current_m"
                 string outputFileNameWithoutExt = $"{RED.Globals.TimeStamp(0)} {rvtfileNameWithoutExt}"; // "261017_163100 Technical_school-current_m"
-                //string path = Path.Combine(dir, outputFileNameWithoutExt);
-                //preferences = Common_glTF_Exporter.Settings.GetInfo(); // path 값 때문에 preferences 갱신해줘야함.   SettingConfig은 나중에 손좀봐야한다 
                 View3D exportView = view as View3D;
-                {
-                    preferences.materials = MySettings.Values.materials;
-                    preferences.compression = MySettings.Values.compression;
-                    preferences.path = MySettings.Values.path;
-                    preferences.batchId = MySettings.Values.batchId;
-                    preferences.fileName = MySettings.Values.fileName;
-                    preferences.flipAxis = MySettings.Values.flipAxis;
-                    preferences.units = MySettings.Values.units;
-                    preferences.grids = MySettings.Values.grids;
-                    preferences.format = MySettings.Values.format;
-                    preferences.normals = MySettings.Values.normals;
-                    preferences.relocateTo0 = MySettings.Values.relocateTo0;
-                    preferences.levels = MySettings.Values.levels;
-                    preferences.properties = MySettings.Values.properties;
-                    // 
-                    preferences.bToDB = MySettings.Values.bToDB;
-                    preferences.bAppendRvtPath = MySettings.Values.bAppendRvtPath;
-                    preferences.bOpenAndActiveDocument = MySettings.Values.bOpenAndActiveDocument;
-                    preferences.dirOutput = MySettings.Values.dirOutput;
-                    preferences.dirInput = MySettings.Values.dirInput;
-                    preferences.rvtPath = MySettings.Values.rvtPath;
-                }
-                MyGLTFExportContext ctx = new MyGLTFExportContext(doc, exportView, preferences);
+                MyGLTFExportContext ctx = new MyGLTFExportContext(doc, exportView);
                 CustomExporter exporter = new CustomExporter(doc, ctx);
                 exporter.ShouldStopOnError = false;
                 exporter.Export(exportView as View); // GLTFExportContext doc.ActiveView 를 사용하는데 doc.ActiveView 는 읽기전용이라 설정 불가.. 

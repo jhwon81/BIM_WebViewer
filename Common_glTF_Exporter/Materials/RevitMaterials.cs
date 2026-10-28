@@ -6,9 +6,6 @@ using Common_glTF_Exporter.Core;
 using Revit_glTF_Exporter;
 using Common_glTF_Exporter.Materials;
 using Common_glTF_Exporter.Model;
-using System.IO.Ports;
-using System.Windows.Controls;
-using System.Windows.Media.Media3D;
 using Material = Autodesk.Revit.DB.Material;
 using Common_glTF_Exporter.Utils;
 using glTF.Manipulator.Schema;
@@ -23,7 +20,7 @@ namespace Common_glTF_Exporter.Export
         const int ONEINTVALUE = 1;
 
         public static BaseMaterial ProcessMaterial(MaterialNode node,
-                Preferences preferences, Document doc, IndexedDictionary<BaseMaterial> materials,
+                Document doc, IndexedDictionary<BaseMaterial> materials,
                 List<Texture> textures, List<glTFImage> images)
         {
             BaseMaterial material = new BaseMaterial();
@@ -44,7 +41,7 @@ namespace Common_glTF_Exporter.Export
                 }
                 else
                 {
-                    material = RevitMaterials.Export(node, preferences, doc, revitMaterial, textures, images, material);
+                    material = RevitMaterials.Export(node, doc, revitMaterial, textures, images, material);
                 }
             }
             materials.AddOrUpdateCurrentMaterial(material.uuid, material, false);
@@ -57,7 +54,7 @@ namespace Common_glTF_Exporter.Export
         /// Export Revit materials.
         /// </summary>
         public static BaseMaterial Export(MaterialNode node,
-            Preferences preferences, Document doc, 
+            Document doc, 
             Material revitMaterial, List<Texture> textures,
             List<glTFImage> images, BaseMaterial material)
         {
@@ -69,7 +66,7 @@ namespace Common_glTF_Exporter.Export
 
                 (Autodesk.Revit.DB.Color, Autodesk.Revit.DB.Color) baseNTintColour = (null, null);
 
-                if (revitMaterial != null && preferences.materials == MaterialsEnum.textures)
+                if (revitMaterial != null && MySettings.Values.materials == MaterialsEnum.textures)
                 {
                     baseNTintColour = MaterialTextures.SetMaterialTextures(revitMaterial, material, doc, opacity, textures, images);
                     material.baseColorFactor = MaterialProperties.GetDefaultColour(opacity);

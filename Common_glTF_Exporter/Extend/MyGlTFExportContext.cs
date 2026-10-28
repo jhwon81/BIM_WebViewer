@@ -9,7 +9,6 @@ using glTF.Manipulator.Schema;
 using glTF.Manipulator.Utils;
 using RED;
 using Revit_glTF_Exporter;
-using Revit_glTF_Exporter.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,9 +16,6 @@ using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
-using System.Windows.Controls;
-using System.Windows.Forms;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.Tab;
 using Buffer = glTF.Manipulator.Schema.Buffer;
 using View = Autodesk.Revit.DB.View;
 
@@ -63,16 +59,16 @@ namespace Common_glTF_Exporter.Core
             Log.d($"doc[{doc.PathName}]");
         }
 
-        public MyGLTFExportContext(Document doc, View view, Preferences preferences)
+        public MyGLTFExportContext(Document doc, View view)
         {
-            _exporter = new GLTFExportContext(doc, view, preferences);
+            _exporter = new GLTFExportContext(doc, view);
             Log.d($"doc[{doc.PathName}] view[{view.Name}]");
         }
 
         public bool Start() // 
         {
             bool bRes = _exporter.Start();
-            if (_exporter.preferences.bToDB)
+            if (MySettings.Values.bToDB)
             {
                 DatabaseUtil.AddFile(_exporter.currentDocument);
             }
@@ -84,17 +80,22 @@ namespace Common_glTF_Exporter.Core
         public void Finish() // 
         {
             _exporter.Finish();
-            if (_exporter.preferences.bToDB)
+            if (MySettings.Values.bToDB)
             { // DB에 저장 
                 DatabaseUtil.Commit();
             }
-            if (true)
+            if (MySettings.Values.bExportModelDataToJson)
             { // RvtFileDTO 객체를 json 으로 저장하여 sql 쿼리문 생성할때 활용 가능 (Revit 띄우지 않고 일반 콘솔앱에서 sql 생성 테스트용) 
-                string jsonPath = $@"{DatabaseUtil.dir}\{RED.Globals.TimeStamp(0)} {Path.GetFileNameWithoutExtension(DatabaseUtil.rvtFileDTO.Path)}.json";
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(DatabaseUtil.rvtFileDTO.Path);
+                string fileName = MySettings.Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} {fileNameWithoutExt}" : fileNameWithoutExt;
+                string jsonPath = Path.GetFullPath($@"{MySettings.OutputDir}\{fileName}.json");
                 DatabaseUtil.Export(jsonPath, DatabaseUtil.rvtFileDTO);
                 Log.d(jsonPath);
             }
-            Log.d();
+            else
+            {
+                Log.d();
+            }
         }
 
         public RenderNodeAction OnElementBegin(ElementId elementId)
@@ -106,7 +107,7 @@ namespace Common_glTF_Exporter.Core
         public void OnElementEnd(ElementId elementId) // 
         {
             _exporter.OnElementEnd(elementId);
-            if (_exporter.preferences.bToDB)
+            if (MySettings.Values.bToDB)
             {
                 if (_exporter.currentElement != null)
                 {

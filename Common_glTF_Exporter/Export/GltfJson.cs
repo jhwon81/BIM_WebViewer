@@ -20,15 +20,14 @@ namespace Common_glTF_Exporter.Export
             List<BufferView> bufferViews,
             List<Accessor> accessors,
             List<Texture> textures,
-            List<glTFImage> images,
-            Preferences preferences)
+            List<glTFImage> images)
         {
 
             glTF.Manipulator.Schema.Version version = new glTF.Manipulator.Schema.Version
             { // version 은 필수고 generator, copyright는 필수는 아니라서 내마음대로 삭제/수정 가능 
                 version = "2.0",
-                generator = string.Concat("e-verse custom generator ", SettingsConfig.currentVersion),
-                copyright = "free tool created by e-verse"
+                generator = string.Concat("Revit_glTF_Exporter", "0.0.0"),
+                copyright = "free tool"
             };
 
             GLTF model = new GLTF
@@ -39,17 +38,17 @@ namespace Common_glTF_Exporter.Export
                 meshes = meshes,
             };
 
-            if (preferences.materials == MaterialsEnum.textures)
+            if (MySettings.Values.materials == MaterialsEnum.textures)
             {
                 model.extensionsUsed = new List<string> { "KHR_texture_transform" };
             }
 
-            if (materials.Any() && preferences.materials != MaterialsEnum.nonematerials)
+            if (materials.Any() && MySettings.Values.materials != MaterialsEnum.nonematerials)
             {
                 model.materials = transformMaterials(materials);
             }
 
-            if (preferences.materials == MaterialsEnum.textures)
+            if (MySettings.Values.materials == MaterialsEnum.textures)
             {
                 if (textures.Any())
                 {
@@ -76,12 +75,12 @@ namespace Common_glTF_Exporter.Export
             };
 
             string serializedModel = JsonConvert.SerializeObject(model, settings);
-            if (preferences.bAppendRvtPath) // gltf json에 rvt path 값 추가하기 
+            if (MySettings.Values.bAppendRvtPath) // gltf json에 rvt path 값 추가하기 
             { // gltf의 json 문자열을 json object로 변환후 json object 수준에서 extras를 추가하고 rvtPath에 rvt path 값 설정 
                 var jsonObject = Newtonsoft.Json.Linq.JObject.Parse(serializedModel);
                 jsonObject["extras"] = new Newtonsoft.Json.Linq.JObject
                 {
-                    ["rvtPath"] = preferences.rvtPath
+                    ["rvtPath"] = MySettings.RvtPath
                 };
                 string json = jsonObject.ToString(Newtonsoft.Json.Formatting.Indented);
                 serializedModel = json;

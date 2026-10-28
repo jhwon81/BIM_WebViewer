@@ -1,22 +1,23 @@
-﻿using Common_glTF_Exporter.Model;
+﻿using Autodesk.Revit.DB;
+using Common_glTF_Exporter.Model;
+using Common_glTF_Exporter.Utils;
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
-using System.Collections.Generic;
-using Autodesk.Revit.DB;
-using System;
 
 namespace Common_glTF_Exporter.Export
 {
     public static class MeshOpt
     {
-        public static void Compress(Preferences preferences)
+        public static void Compress()
         {
-            string path = string.Concat(preferences.dirOutput, preferences.fileName);
+            string path = string.Concat(MySettings.OutputDir, MySettings.RvtFileNameWithoutExt);
             List<string> files = new List<string>();
             string fileToCompress;
             string fileToCompressTemp;
 
-            if (preferences.format == FormatEnum.gltf)
+            if (MySettings.Values.format == FormatEnum.gltf)
             {
                 fileToCompress = string.Concat(path, ".gltf");
                 fileToCompressTemp = string.Concat(path, "Temp.gltf");
@@ -70,7 +71,7 @@ namespace Common_glTF_Exporter.Export
             }
             
 
-            if (preferences.format == FormatEnum.gltf)
+            if (MySettings.Values.format == FormatEnum.gltf)
             {
                 string binToReplace = fileToCompressTemp.Replace(".gltf", ".bin");
                 string binFinalName = fileToCompressTemp.Replace("Temp.gltf", ".bin");

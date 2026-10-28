@@ -1,31 +1,18 @@
 ﻿
 using Autodesk.Revit.DB;
-using Autodesk.Revit.DB.Mechanical;
-using Autodesk.Revit.UI;
-using Common_glTF_Exporter;
 using Common_glTF_Exporter.Utils;
-using Common_glTF_Exporter.ViewModel;
-using FilterTreeControlWPF;
 using Microsoft.Data.Sqlite;
-using Newtonsoft.Json;
 using RED;
 using Revit_glTF_Exporter.Models;
 using System;
 using System.Collections.Generic;
-using System.Configuration;
 using System.IO;
 using System.Linq;
-using System.Reflection;
-using System.Runtime.CompilerServices;
-using System.Security.Policy;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Xml.Linq;
 
 namespace Revit_glTF_Exporter
 {
@@ -36,18 +23,9 @@ namespace Revit_glTF_Exporter
         {
             Log.d();
         }
-        public static string Space { get; set; } = "    ";
-        public static string SQL_NULL { get; set; } = "NULL";
 
-        public static string dir { get; set; } = @"D:\3D files";
-        public static string dbfilename { get; set; } = $"RVT_PARAMETER.db";
-        public static string dbpath { get; set; } = Path.Combine(dir, dbfilename); // 현재 활성화 모델의 파일 path를 이용할것 
-        //public static string dbpath { get; set; } = MySettings.Values.dbPath;
-
-        public static string connectionString { get; set; } = $"Data Source = {dbpath}";
-        public static string dirSqlFile { get; set; } = SettingsConfig.GetValue("dirSqlFile");
-        public static string create_table_sql_path { get; set; } = Path.Combine(dirSqlFile, "CREATE_TABLE.sql");
-        public static string insert_enum_sql_path { get; set; } = Path.Combine(dirSqlFile, "INSERT_EnumType.sql");
+        public static string create_table_sql_path { get; set; } = Path.GetFullPath(Path.Combine(MySettings.SqlDir, "CREATE_TABLE.sql"));
+        public static string insert_enum_sql_path { get; set; } = Path.GetFullPath(Path.Combine(MySettings.SqlDir, "INSERT_EnumType.sql"));
 
         public static RvtFileDTO rvtFileDTO { get; set; } = null;
 
@@ -97,55 +75,6 @@ namespace Revit_glTF_Exporter
                         elemDTO.BBoxMinPt = null;
                         elemDTO.BBoxMaxPt = null;
                     }
-                }
-                else
-                {
-                    elemDTO.BBoxMinPt = null;
-                    elemDTO.BBoxMaxPt = null;
-                }
-            }
-            { // Parameter 
-                Dictionary<string, string> dict = Util.GetElementParameters(elem, false);
-                KeyValuePair<string, string> pair;
-                string Key, Value, str;
-                ParameterDTO paramDTO;
-                for (int i = 0; i < dict.Count; i++)
-                {
-                    pair = dict.ElementAt(i);
-                    Key = pair.Key;
-                    str = pair.Value;
-                    Value = pair.Value.Replace("\'", "\'\'");
-                    paramDTO = new ParameterDTO();
-                    paramDTO.BuiltInParameter = Key;
-                    paramDTO.Value = Value;
-                    elemDTO.Parameters.Add(paramDTO);
-                }
-            }
-            rvtFileDTO.lstElementDTO.Add(elemDTO);
-        }
-
-        public static void AddElement2(Element elem)
-        {
-            ElementDTO elemDTO = new ElementDTO();
-            elemDTO.ElementId = elem.Id.IntegerValue;
-            elemDTO.UniqueId = elem.UniqueId;
-            elemDTO.Name = elem.Name;
-            elemDTO.CategoryName = elem.Category.BuiltInCategory.ToString();
-
-            { // BoundingBoxXYZ 
-                Document doc = elem.Document;
-                if (doc.ActiveView != null)  // null인 경우 있음 
-                {
-                    ElementId activeViewId = doc.ActiveView.Id;
-                    string path = doc.PathName;
-                    var view3d = (doc.GetElement(activeViewId) as Element) as Autodesk.Revit.DB.View3D;
-                    Autodesk.Revit.DB.BoundingBoxXYZ bbox = elem.get_BoundingBox(view3d);
-                    elemDTO.BBoxMinPt.X = bbox.Min.X;
-                    elemDTO.BBoxMinPt.Y = bbox.Min.Y;
-                    elemDTO.BBoxMinPt.Z = bbox.Min.Z;
-                    elemDTO.BBoxMaxPt.X = bbox.Max.X;
-                    elemDTO.BBoxMaxPt.Y = bbox.Max.Y;
-                    elemDTO.BBoxMaxPt.Z = bbox.Max.Z;
                 }
                 else
                 {
@@ -234,14 +163,18 @@ namespace Revit_glTF_Exporter
                                 lstSql.Add($"INSERT INTO T6_Parameter (ElementDbId, BipDbId, Value) SELECT elem.Id, param.Id, '{ParamValue}' FROM T5_Element AS elem CROSS JOIN T2_BuiltInParameter AS param WHERE elem.FileDbId = (SELECT Id FROM T4_File WHERE Path = '{Path}') AND elem.ElementId = {iElementId} AND param.InternalName = '{ParamInternalName}';");
                             }
                         } // Parameter 
-
                     }
-                } // Element 
-                { // sql 쿼리문 파일 저장 
-                    int len = lstSql.Count;
                     lstSql.Insert(0, "BEGIN TRANSACTION;");
                     lstSql.Add("COMMIT;");
-                    string sql_path = $@"{dir}\{RED.Globals.TimeStamp(0)} {System.IO.Path.GetFileNameWithoutExtension(Path)}.sql";
+                } // Element 
+
+                if (MySettings.Values.bExportModelDataToSQL)
+                { // sql 쿼리문 파일 저장 
+                    int len = lstSql.Count;
+                    string fileNameWithoutExt = System.IO.Path.GetFileNameWithoutExtension(Path);
+                    string fileName = MySettings.Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} {fileNameWithoutExt}" : fileNameWithoutExt;
+                    fileName += ".sql";
+                    string sql_path = $@"{MySettings.OutputDir}\{fileName}";
                     File.WriteAllLines(sql_path, lstSql);
                     Log.d($"\"{sql_path}\" 저장");
                 }
@@ -251,12 +184,12 @@ namespace Revit_glTF_Exporter
                 Log.d(ex);
             }
 
-            {
+            { // sqlite 에 저장 
                 string sql;
                 try
                 {
                     sql = string.Join(Environment.NewLine, lstSql);
-                    using (var conn = new SqliteConnection(connectionString))
+                    using (var conn = new SqliteConnection(MySettings.ConnectionString))
                     {
                         conn.Open();
                         using (SqliteCommand command = new SqliteCommand(sql, conn))
@@ -323,7 +256,7 @@ namespace Revit_glTF_Exporter
                         sql = $@"{create_table_sql}{Environment.NewLine}{Environment.NewLine}{insert_enum_sql}";
                         try
                         { // 테이블생성, 열거형데이터삽입 쿼리 실행 
-                            using (var conn = new SqliteConnection(connectionString))
+                            using (var conn = new SqliteConnection(MySettings.ConnectionString))
                             {
                                 conn.Open(); // db 파일 생성 
                                 using (SqliteCommand command = new SqliteCommand(sql, conn))
@@ -379,7 +312,7 @@ namespace Revit_glTF_Exporter
                         {
                             iEnum = (int)enumval;                                                                // 1 
                             Name = enumval.ToString();                                                           // "Integer" 
-                            line = $"{Space}INSERT INTO {T1_Table} (Value, Name) VALUES ({iEnum}, '{Name}');";   // ex) "INSERT INTO T1_StorageType (Value, Name) VALUES (1, 'Integer');"
+                            line = $"{MySettings.Values.Space}INSERT INTO {T1_Table} (Value, Name) VALUES ({iEnum}, '{Name}');";   // ex) "INSERT INTO T1_StorageType (Value, Name) VALUES (1, 'Integer');"
                             lines.Add(line);
                             Log.d(line);
                         }
@@ -434,7 +367,7 @@ namespace Revit_glTF_Exporter
                             {
                                 DisplayNameMissing.Add(enumval);
                                 DisplayName = null;
-                                DisplayNameSql = SQL_NULL;
+                                DisplayNameSql = MySettings.Values.SQL_NULL;
                                 string msg = $"신경쓸필요없는 예외 - LabelUtils.GetLabelFor(enumval) 함수는 DisplayName 이 없는 경우 예외 발생시킨다. DisplayName 이 없는 경우도 있음. {ex2.ToString()}";
                                 //Log.d(msg);
                             }
@@ -443,12 +376,12 @@ namespace Revit_glTF_Exporter
                             try
                             {
                                 iStorageType = (int)doc.get_TypeOfStorage(enumval);                   // 3   'None', 'Integer', 'Double', 'String', 'ElementId'   (DisplayName이 없는 열거형이름은 여기서도 예외발생) 
-                                line = $"{Space}INSERT INTO {T2_Table} (Value, InternalName, DisplayName, StDbId) SELECT {iEnum}, '{InternalName}', {DisplayNameSql}, st.Id FROM {T1_Table} st WHERE st.Value = '{iStorageType}';";
+                                line = $"{MySettings.Values.Space}INSERT INTO {T2_Table} (Value, InternalName, DisplayName, StDbId) SELECT {iEnum}, '{InternalName}', {DisplayNameSql}, st.Id FROM {T1_Table} st WHERE st.Value = '{iStorageType}';";
                             }
                             catch (Exception ex3)
                             {
                                 StorageTypeMissing.Add(enumval);
-                                line = $"{Space}INSERT INTO {T2_Table} (Value, InternalName, DisplayName, StDbId) SELECT {iEnum}, '{InternalName}', {DisplayNameSql}, NULL;";
+                                line = $"{MySettings.Values.Space}INSERT INTO {T2_Table} (Value, InternalName, DisplayName, StDbId) SELECT {iEnum}, '{InternalName}', {DisplayNameSql}, NULL;";
                                 string msg = $"신경쓸필요없는 예외 - doc.get_TypeOfStorage(enumval) 함수는 StorageType 이 없는 경우 예외 발생시킨다. StorageType 이 없는 경우도 있음. {ex3.ToString()}";
                                 //Log.d(msg);
                             }
@@ -501,12 +434,12 @@ namespace Revit_glTF_Exporter
                             {
                                 DisplayNameMissing.Add(enumval);
                                 DisplayName = null;
-                                DisplayNameSql = SQL_NULL;
+                                DisplayNameSql = MySettings.Values.SQL_NULL;
                                 string msg = $"신경쓸필요없는 예외 - LabelUtils.GetLabelFor(enumval) 함수는 DisplayName 이 없는 경우 예외 발생시킨다. DisplayName 이 없는 경우도 있음. {ex2.ToString()}";
                                 //Log.d(msg);
                             }
 
-                            line = $"{Space}INSERT INTO {T3_Table} (Value, InternalName, DisplayName) VALUES({iEnum}, '{InternalName}', {DisplayNameSql});";
+                            line = $"{MySettings.Values.Space}INSERT INTO {T3_Table} (Value, InternalName, DisplayName) VALUES({iEnum}, '{InternalName}', {DisplayNameSql});";
                             lines.Add(line);
                             Log.d(line);
                         }
@@ -740,7 +673,7 @@ namespace Revit_glTF_Exporter
                 {
                     try
                     {
-                        using (var conn = new SqliteConnection(connectionString))
+                        using (var conn = new SqliteConnection(MySettings.ConnectionString))
                         {
                             conn.Open();
                             using (var transaction = conn.BeginTransaction())

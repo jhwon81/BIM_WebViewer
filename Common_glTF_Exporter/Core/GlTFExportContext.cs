@@ -34,8 +34,6 @@ namespace Common_glTF_Exporter.Core
 
         public bool isLink { get; private set; }
 
-        public Preferences preferences;             // public으로 변경 
-
         public Document currentDocument;            // public으로 변경 
         public Autodesk.Revit.DB.View currentView;  // public으로 변경 
         public Element currentElement;              // public으로 변경 
@@ -89,11 +87,10 @@ namespace Common_glTF_Exporter.Core
             currentView = doc.ActiveView;
         }
 
-        public GLTFExportContext(Document doc, View view, Preferences preferences_)
+        public GLTFExportContext(Document doc, View view)
         {
             currentDocument = doc;
             currentView = view;
-            preferences = preferences_;
         }
 
         /// <summary>
@@ -110,9 +107,9 @@ namespace Common_glTF_Exporter.Core
                 // Creation Root Node
                 rootNode = new Node();
                 rootNode.name = "rootNode";
-                rootNode.rotation = ModelRotation.Get(preferences.flipAxis);
-                rootNode.scale = ModelScale.Get(preferences);
-                rootNode.translation = ModelTraslation.GetPointToRelocate(currentDocument, currentView, rootNode.scale[0], preferences);
+                rootNode.rotation = ModelRotation.Get(MySettings.Values.flipAxis);
+                rootNode.scale = ModelScale.Get();
+                rootNode.translation = ModelTraslation.GetPointToRelocate(currentDocument, currentView, rootNode.scale[0]);
                 rootNode.children = new List<int>();
 
                 nodes.AddOrUpdateCurrent("rootNode", rootNode);
@@ -152,16 +149,16 @@ namespace Common_glTF_Exporter.Core
                 }
 
                 Buffer buffer = new Buffer();
-                buffer.uri = string.Concat(preferences.fileName, ".bin");
+                buffer.uri = string.Concat(MySettings.RvtFileNameWithoutExt, ".bin");
 
-                if (preferences.materials == MaterialsEnum.textures)
+                if (MySettings.Values.materials == MaterialsEnum.textures)
                 {
                     GLTFBinaryDataUtils.ExportImageBuffer(images, bufferViews, globalBuffer);
                 }
 
-                if (preferences.grids)
+                if (MySettings.Values.grids)
                 {
-                    RevitGrids.Export(currentDocument, ref nodes, ref rootNode, preferences);
+                    RevitGrids.Export(currentDocument, ref nodes, ref rootNode);
                 }
 
                 buffer.byteLength = globalBuffer.GetCurrentByteOffset();
@@ -169,8 +166,8 @@ namespace Common_glTF_Exporter.Core
 
                 if (bufferViews.Count != 0)
                 {
-                    FileExport.Run(preferences, preferences.format, preferences.dirOutput, preferences.fileName, bufferViews, buffers, globalBuffer, scenes, nodes, meshes, materials, accessors, textures, images);
-                    Compression.Run(preferences);
+                    FileExport.Run(MySettings.Values.format, MySettings.OutputDir, MySettings.RvtFileNameWithoutExt, bufferViews, buffers, globalBuffer, scenes, nodes, meshes, materials, accessors, textures, images);
+                    Compression.Run();
                 }
             }
             catch (Exception ex)
@@ -189,7 +186,7 @@ namespace Common_glTF_Exporter.Core
         {
             currentElement = currentDocument.GetElement(elementId);
 
-            if (ElementValidations.ShouldSkipElement(currentElement, currentView, currentDocument, preferences, nodes))
+            if (ElementValidations.ShouldSkipElement(currentElement, currentView, currentDocument, nodes))
             {
                 currentElement = null;
                 return RenderNodeAction.Skip;
@@ -225,7 +222,7 @@ namespace Common_glTF_Exporter.Core
                 return;
             }
 
-            ProcessGeometry.ProcessNode(nodes, rootNode, meshes, preferences, globalBuffer, bufferViews, accessors, materials, currentGeometry, currentElement);
+            ProcessGeometry.ProcessNode(nodes, rootNode, meshes, globalBuffer, bufferViews, accessors, materials, currentGeometry, currentElement);
 
             currentGeometry.Reset();
             currentVertices.Reset();
@@ -239,7 +236,7 @@ namespace Common_glTF_Exporter.Core
         /// <param name="node">Material node.</param>
         public void OnMaterial(MaterialNode node)
         {
-            if (preferences.materials == MaterialsEnum.materials || preferences.materials == MaterialsEnum.textures)
+            if (MySettings.Values.materials == MaterialsEnum.materials || MySettings.Values.materials == MaterialsEnum.textures)
             {
                 if (node.MaterialId == ElementId.InvalidElementId)
                 {
@@ -247,7 +244,7 @@ namespace Common_glTF_Exporter.Core
                 }
                 else
                 {
-                    currentMaterial = RevitMaterials.ProcessMaterial(node, preferences, currentDocument, materials, textures, images);
+                    currentMaterial = RevitMaterials.ProcessMaterial(node, currentDocument, materials, textures, images);
                 }
             }
         }
@@ -283,7 +280,7 @@ namespace Common_glTF_Exporter.Core
                                          new PointIntObject(vertex), geomItem.Vertices);
                     geomItem.Faces.Add(vertexIndex);
 
-                    if (preferences.materials == MaterialsEnum.textures && currentMaterial.hasTexture)
+                    if (MySettings.Values.materials == MaterialsEnum.textures && currentMaterial.hasTexture)
                     {
                         UV uv = uvs[index];
                         GltfUV flippedUV = new GltfUV
@@ -296,7 +293,7 @@ namespace Common_glTF_Exporter.Core
                 }
             }
 
-            if (preferences.normals)
+            if (MySettings.Values.normals)
             {
                 GLTFExportUtils.AddNormals(CurrentTransform, polymesh, geomItem.Normals);
             }
@@ -393,9 +390,9 @@ namespace Common_glTF_Exporter.Core
                     continue;
                 }
 
-                if (preferences.materials == MaterialsEnum.materials || preferences.materials == MaterialsEnum.textures)
+                if (MySettings.Values.materials == MaterialsEnum.materials || MySettings.Values.materials == MaterialsEnum.textures)
                 {
-                    currentMaterial = MaterialUtils.GetGltfMeshMaterial(currentDocument, preferences, mesh, materials, true);
+                    currentMaterial = MaterialUtils.GetGltfMeshMaterial(currentDocument, mesh, materials, true);
                     materials.AddOrUpdateCurrentMaterial(currentMaterial.name, currentMaterial, true);
                 }
 
@@ -427,9 +424,9 @@ namespace Common_glTF_Exporter.Core
 
                     GLTFExportUtils.AddVerticesAndFaces(currentVertices.CurrentItem, currentGeometry.CurrentItem, ptsTransformed);
 
-                    if (preferences.normals)
+                    if (MySettings.Values.normals)
                     {
-                        GLTFExportUtils.AddRPCNormals(preferences, triangle, currentGeometry.CurrentItem);
+                        GLTFExportUtils.AddRPCNormals(triangle, currentGeometry.CurrentItem);
                     }
                 }
             }

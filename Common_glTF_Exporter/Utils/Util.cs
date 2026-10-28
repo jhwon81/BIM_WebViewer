@@ -1,11 +1,12 @@
 namespace Revit_glTF_Exporter
 {
+    using Autodesk.Revit.DB;
+    using Common_glTF_Exporter;
+    using Common_glTF_Exporter.Utils;
     using System;
     using System.Collections.Generic;
     using System.Linq;
     using System.Text;
-    using Autodesk.Revit.DB;
-    using Common_glTF_Exporter;
 
     public class Util
     {
@@ -71,19 +72,10 @@ namespace Revit_glTF_Exporter
         /// <summary>
         /// Convert the given <paramref name="value"/> as a feet to the given <paramref name="forgeTypeId"/> unit.
         /// </summary>
-        /// <param name="preferences">User preferences.</param>
         /// <returns>Converted value.</returns>
-        public static double ConvertFeetToUnitTypeId(Preferences preferences)
+        public static double ConvertFeetToUnitTypeId()
         {
-#if REVIT2019 || REVIT2020
-
-            return UnitUtils.Convert(1, DisplayUnitType.DUT_DECIMAL_FEET, preferences.units);
-
-#else
-
-            return UnitUtils.Convert(1, UnitTypeId.Feet, preferences.units);
-
-#endif
+            return UnitUtils.Convert(1, UnitTypeId.Feet, MySettings.Values.units);
         }
 
         public static float[] GetVec3MinMax(IEnumerable<float> vec3)

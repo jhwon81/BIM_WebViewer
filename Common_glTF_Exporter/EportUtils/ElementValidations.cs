@@ -19,7 +19,7 @@ namespace Common_glTF_Exporter.EportUtils
     public static class ElementValidations
     {
         public static bool ShouldSkipElement(Element currentElement, Autodesk.Revit.DB.View currentView,
-            Document currentDocument, Preferences preferences, IndexedDictionary<Node> nodes)
+            Document currentDocument, IndexedDictionary<Node> nodes)
         {
             if (currentElement == null)
             {
@@ -27,7 +27,7 @@ namespace Common_glTF_Exporter.EportUtils
             }
 
             bool isHiddenOrLocked = !Util.CanBeLockOrHidden(currentElement, currentView, currentDocument.IsFamilyDocument);
-            bool isLevelToSkip = currentElement is Level && !preferences.levels;
+            bool isLevelToSkip = currentElement is Level && !MySettings.Values.levels;
             bool isAlreadyProcessed = nodes.Contains(currentElement.UniqueId);
 
             if (isHiddenOrLocked || isLevelToSkip || isAlreadyProcessed)

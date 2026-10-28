@@ -1,5 +1,6 @@
 ﻿namespace Common_glTF_Exporter.Export
 {
+    using Common_glTF_Exporter.Utils;
     using System.Collections.Generic;
     using System.IO;
     using System.IO.Compression;
@@ -11,15 +12,15 @@
         /// </summary>
         /// <param name="zipName">ZIP file name.</param>
         /// <param name="files">Files.</param>
-        public static void Compress(Preferences preferences)
+        public static void Compress()
         {
             List<string> files = new List<string>();
             try
             {
-                string path = string.Concat(preferences.dirOutput, preferences.fileName);
+                string path = string.Concat(MySettings.OutputDir, MySettings.RvtFileNameWithoutExt);
                 string zipFile = string.Concat(path, ".zip");
 
-                if (preferences.format == FormatEnum.gltf)
+                if (MySettings.Values.format == FormatEnum.gltf)
                 {
                     string gltfFile = string.Concat(path, ".gltf");
                     string binFile = string.Concat(path, ".bin");

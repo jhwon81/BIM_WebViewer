@@ -66,7 +66,7 @@
                 vertexIntObj.AddOrUpdateCurrent(vertex_key, new VertexLookupIntObject());
             }
 
-            public static void AddRPCNormals(Preferences preferences, MeshTriangle triangle, GeometryDataObject geomDataObj)
+            public static void AddRPCNormals(MeshTriangle triangle, GeometryDataObject geomDataObj)
             {
                 XYZ normal = GeometryUtils.GetNormal(triangle);
 

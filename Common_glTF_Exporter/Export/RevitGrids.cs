@@ -1,4 +1,5 @@
 ﻿using Autodesk.Revit.DB;
+using Common_glTF_Exporter.Utils;
 using glTF.Manipulator.Schema;
 using glTF.Manipulator.Utils;
 using Revit_glTF_Exporter;
@@ -18,8 +19,7 @@ namespace Common_glTF_Exporter.Export
         /// <param name="doc">Revit document.</param>
         /// <param name="nodes">Nodes.</param>
         /// <param name="rootNode">root node.</param>
-        /// <param name="preferences">preferences. </param>
-        public static void Export(Document doc, ref IndexedDictionary<Node> nodes, ref Node rootNode, Preferences preferences)
+        public static void Export(Document doc, ref IndexedDictionary<Node> nodes, ref Node rootNode)
         {
             using (FilteredElementCollector col = new FilteredElementCollector(doc).OfClass(typeof(Grid)))
             {
@@ -41,7 +41,7 @@ namespace Common_glTF_Exporter.Export
 
                     Extras xtras = new Extras();
 
-                    Dictionary<string, string> parameters = preferences.properties
+                    Dictionary<string, string> parameters = MySettings.Values.properties
                         ? Util.GetElementParameters(g, true) ?? new Dictionary<string, string>()
                         : new Dictionary<string, string>();
 

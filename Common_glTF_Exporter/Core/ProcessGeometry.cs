@@ -10,7 +10,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
-using System.Windows.Forms;
 using System.Xml.Linq;
 
 namespace Common_glTF_Exporter.Core
@@ -25,7 +24,6 @@ namespace Common_glTF_Exporter.Core
             IndexedDictionary<Node> nodes,
             Node rootNode,
             IndexedDictionary<glTF.Manipulator.Schema.Mesh> meshes,
-            Preferences preferences,
             GLTFBinaryData globalBuffer,
             List<BufferView> bufferViews,
             List<Accessor> accessors,
@@ -37,7 +35,7 @@ namespace Common_glTF_Exporter.Core
 
             Extras extras = new Extras();
 
-            if (preferences.properties)///////////////////////////////////////////////////////////////////////
+            if (MySettings.Values.properties)///////////////////////////////////////////////////////////////////////
             {
                 Dictionary<string, string> parameters;
                 { // Node - UniqueId 하나만 저장 
@@ -78,19 +76,19 @@ namespace Common_glTF_Exporter.Core
                 MeshPrimitive primitive = new MeshPrimitive();
                 GLTFBinaryData gLTFBinaryDataElement = globalBuffer;
 
-                if (preferences.materials == MaterialsEnum.textures)
+                if (MySettings.Values.materials == MaterialsEnum.textures)
                 {
                     GLTFBinaryDataUtils.ExportUVs(kvp.Value, gLTFBinaryDataElement, bufferViews, accessors, primitive);
                 }
 
                 GLTFBinaryDataUtils.ExportVertices(kvp.Value, gLTFBinaryDataElement, bufferViews, accessors, primitive);
 
-                if (preferences.normals)
+                if (MySettings.Values.normals)
                 {
                     GLTFBinaryDataUtils.ExportNormals(kvp.Value, gLTFBinaryDataElement, bufferViews, accessors, primitive);
                 }
 
-                if (preferences.batchId)
+                if (MySettings.Values.batchId)
                 {
                     GLTFBinaryDataUtils.ExportBatchId(elmId, kvp.Value, gLTFBinaryDataElement, bufferViews, accessors, primitive);
                 }
@@ -99,7 +97,7 @@ namespace Common_glTF_Exporter.Core
 
                 primitive.indices = indexAcessor;
 
-                if (preferences.materials != MaterialsEnum.nonematerials)
+                if (MySettings.Values.materials != MaterialsEnum.nonematerials)
                 {
                     primitive.material = materials.GetIndexFromUUID(kvp.Value.MaterialInfo.uuid);
                 }

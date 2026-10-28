@@ -7,10 +7,10 @@
 
     public static class ModelTraslation
     {
-        public static List<float> GetPointToRelocate(Document doc, double scale, Preferences preferences)
+        public static List<float> GetPointToRelocate(Document doc, double scale)
         {
 
-            if (preferences.relocateTo0)
+            if (MySettings.Values.relocateTo0)
             {
                 List<Element> elementsOnActiveView = new List<Element>();
                 if (doc.IsFamilyDocument)
@@ -24,7 +24,7 @@
 
                 var bb = Util.GetElementsBoundingBox(doc.ActiveView, elementsOnActiveView);
 
-                if (preferences.flipAxis)
+                if (MySettings.Values.flipAxis)
                 {
                     double pointX = -scale * ((bb.Min.X + bb.Max.X) / 2);
                     double pointy = -scale * bb.Min.Z;
@@ -43,10 +43,10 @@
             return new List<float> { 0, 0, 0 };
         }
 
-        public static List<float> GetPointToRelocate(Document doc, View view, double scale, Preferences preferences)
+        public static List<float> GetPointToRelocate(Document doc, View view, double scale)
         {
 
-            if (preferences.relocateTo0)
+            if (MySettings.Values.relocateTo0)
             {
                 List<Element> elementsOnActiveView = new List<Element>();
                 if (doc.IsFamilyDocument)
@@ -60,7 +60,7 @@
 
                 var bb = Util.GetElementsBoundingBox(view, elementsOnActiveView);
 
-                if (preferences.flipAxis)
+                if (MySettings.Values.flipAxis)
                 {
                     double pointX = -scale * ((bb.Min.X + bb.Max.X) / 2);
                     double pointy = -scale * bb.Min.Z;

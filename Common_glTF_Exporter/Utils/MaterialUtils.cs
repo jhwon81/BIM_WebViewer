@@ -25,13 +25,13 @@
             }
         }
 
-        public static BaseMaterial GetGltfMeshMaterial(Document doc, Preferences preferences, Autodesk.Revit.DB.Mesh mesh, IndexedDictionary<BaseMaterial> materials, bool doubleSided)
+        public static BaseMaterial GetGltfMeshMaterial(Document doc, Autodesk.Revit.DB.Mesh mesh, IndexedDictionary<BaseMaterial> materials, bool doubleSided)
         {
             BaseMaterial gl_mat = new BaseMaterial();
 
             Autodesk.Revit.DB.Material material = GetMeshMaterial(doc, mesh);
 
-            if (preferences.materials == MaterialsEnum.materials || preferences.materials == MaterialsEnum.textures)
+            if (MySettings.Values.materials == MaterialsEnum.materials || MySettings.Values.materials == MaterialsEnum.textures)
             {
                 if (material == null)
                 {

@@ -9,7 +9,6 @@ using System.Collections.Generic;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
-using System.Windows.Interop;
 using Material = Autodesk.Revit.DB.Material;
 
 namespace Common_glTF_Exporter.Materials

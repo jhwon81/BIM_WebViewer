@@ -1,16 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
-using System.Windows.Forms;
 using Revit_glTF_Exporter;
 
 namespace Common_glTF_Exporter.Transform
 {
     public static class ModelScale
     {
-        public static List<double> Get(Preferences preferences)
+        public static List<double> Get()
         {
-            double scale = Util.ConvertFeetToUnitTypeId(preferences);
+            double scale = Util.ConvertFeetToUnitTypeId();
             return new List<double> { scale, scale, scale };
         }
     }

@@ -1,4 +1,5 @@
 ﻿using Common_glTF_Exporter.Model;
+using Common_glTF_Exporter.Utils;
 using dracowrapper;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -440,14 +441,14 @@ namespace Common_glTF_Exporter.Export
 
     public static class Draco
     {
-        public static void Compress(Preferences preferences)
+        public static void Compress()
         {
-            string path = string.Concat(preferences.dirOutput, preferences.fileName);
+            string path = string.Concat(MySettings.OutputDir, MySettings.RvtFileNameWithoutExt);
             List<string> files = new List<string>();
             string fileToCompress;
             string fileToCompressTemp;
 
-            if (preferences.format == FormatEnum.gltf)
+            if (MySettings.Values.format == FormatEnum.gltf)
             {
                 fileToCompress = path + ".gltf";
                 fileToCompressTemp = path + "Temp.gltf";
@@ -516,7 +517,7 @@ namespace Common_glTF_Exporter.Export
 
             File_MoveOverwrite(fileToCompressTemp, fileToCompress);
 
-            if (preferences.format == FormatEnum.gltf)
+            if (MySettings.Values.format == FormatEnum.gltf)
             {
                 string binTemp = fileToCompressTemp.Replace(".gltf", ".bin");
                 string binFinal = path + ".bin";

@@ -21,7 +21,6 @@ namespace Common_glTF_Exporter.Export
         const string GLTF = ".gltf";
 
         public static void Run(
-            Preferences preferences,
             FormatEnum format,
             string dirOutput,
             string fileName,
@@ -47,7 +46,7 @@ namespace Common_glTF_Exporter.Export
                     BufferConfig.Run(bufferViews, buffers, format, fileName);
                     fileDirectory = string.Concat(path, BIN);
                     BinFile.Create(fileDirectory, binaryFileData);
-                    gltfJson = GltfJson.Get(scenes, nodes.List, meshes.List, materials.List, buffers, bufferViews, accessors, textures, images, preferences);
+                    gltfJson = GltfJson.Get(scenes, nodes.List, meshes.List, materials.List, buffers, bufferViews, accessors, textures, images);
                     gltfName = string.Concat(path, GLTF);
                     utf8WithoutBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
                     File.WriteAllText(gltfName, gltfJson, utf8WithoutBom);
@@ -63,7 +62,7 @@ namespace Common_glTF_Exporter.Export
                 try
                 {
                     BufferConfig.Run(bufferViews, buffers, format, fileName);
-                    string gltfJson = GltfJson.Get(scenes, nodes.List, meshes.List, materials.List, buffers, bufferViews, accessors, textures, images, preferences);
+                    string gltfJson = GltfJson.Get(scenes, nodes.List, meshes.List, materials.List, buffers, bufferViews, accessors, textures, images);
                     GlbFile.Create(dirOutput, fileName, binaryFileData, gltfJson);
                 }
                 catch (Exception ex)
