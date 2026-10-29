@@ -83,10 +83,10 @@ namespace Common_glTF_Exporter
         ///////////////////////////////////////////////////////////////////////////////////////
         public bool bOpenAndActiveDocument { get; } = false;
         public bool bAppendRvtPath { get; set; } = true; // 추출한 rvt path 를 gltf/glb 파일에 포함 여부 
-        public bool bShouldPrependTimeStampToFilename { get; set; } = false; // true: "261028_163301 rac_basic_sample_project", false: "rac_basic_sample_project"
+        public bool bShouldPrependTimeStampToFilename { get; set; } = true; // true: "261028_163301 rac_basic_sample_project", false: "rac_basic_sample_project"
         public bool bToDB { get; set; } = true; // Element의 Parameter 정보를 DB에 저장할지 여부, true: gltf/glb에 최소한의 식별값인 Element UniqueId만 저장, false: gltf/glb에 모든 parameter 저장 
-        public bool bExportModelDataToSQL { get; set; } = false; // INSERT 쿼리문 파일을 생성할지 여부. 
-        public bool bExportModelDataToJson { get; set; } = false; // 파라미터 속성들을 json 으로 출력할지 여부.  이 json 파일을 읽어서 sql 쿼리문 생성 또는 Entity Framework 에 사용할 목적. Revit 을 띄워 추출하는게 오래걸리니까 json 으로 한번만 추출해놓고 사용한다. 
+        public bool bExportModelDataToSQL { get; set; } = true; // INSERT 쿼리문 파일을 생성할지 여부. 
+        public bool bExportModelDataToJson { get; set; } = true; // 파라미터 속성들을 json 으로 출력할지 여부.  이 json 파일을 읽어서 sql 쿼리문 생성 또는 Entity Framework 에 사용할 목적. Revit 을 띄워 추출하는게 오래걸리니까 json 으로 한번만 추출해놓고 사용한다. 
         public string dbFileNameWithoutExt { get; set; } = "RVT_DATA";
 
         public string WorkingDir { get; set; } // 이 경로가 Input, Output, sql파일 경로의 root 폴더 
@@ -104,18 +104,11 @@ namespace Common_glTF_Exporter.Utils
         private static readonly string _MySettingsPath = Path.GetFullPath(Path.Combine(MySettings._programDataDir, $"{nameof(MySettings)}.json"));
 
         ///////////////////////////////////////////////////////////////////////////////////////
-        //public static string RvtFileNameWithoutExt => RvtPath != null ? Path.GetFileNameWithoutExtension(RvtPath) : null;
-
         private static string _RvtFileNameWithoutExt;
         public static string RvtFileNameWithoutExt
         {
             get
             {
-                //if (_RvtFileNameWithoutExt == null)
-                //{
-                //    string FileNameWithoutExt = Path.GetFileNameWithoutExtension(RvtPath);
-                //    _RvtFileNameWithoutExt = Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} {FileNameWithoutExt}" : FileNameWithoutExt;
-                //}
                 if (_RvtFileNameWithoutExt == null) // _RvtFileNameWithoutExt은 RvtPath 에서 설정된다 
                 {
                     Log.d("_RvtFileNameWithoutExt == null    여기들어오면안된다!! ");
@@ -173,18 +166,9 @@ namespace Common_glTF_Exporter.Utils
                 if (_values == null)
                 {
                     _values = new Values();
-                    Read();
                 }
                 return _values;
             }
-            //get
-            //{
-            //    if (_values == null)
-            //    {
-            //        Read();
-            //    }
-            //    return _values;
-            //}
         }
 
         static MySettings()
@@ -207,9 +191,14 @@ namespace Common_glTF_Exporter.Utils
             else
                 Read();
         }
-
+        
+        
+        //////////////////////////////////////////////////////////////////////////////////////////////////////
         private static string _JsonString;
         public static string JsonString => _JsonString;  // 옵션값들을 json 문자열로 Log하기 위해 저장한다 
+        //////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
         public static void Read()
         {
             var options = new JsonSerializerOptions

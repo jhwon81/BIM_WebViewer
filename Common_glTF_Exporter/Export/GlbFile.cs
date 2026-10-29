@@ -12,6 +12,7 @@ namespace Common_glTF_Exporter.Export
 {
     internal class GlbFile
     {
+        const string GLB = ".glb";
         // 기존 원본 함수는 jsonChunk, binChunk, headerChunk 배열을 Concat 함수를 사용하다가 메모리 에러 발생
         // Concat 함수는 두개의 배열을 이어붙일때 메모리를 2배씩 늘려 할당하는 방식인데 이과정에서 버려지는 대용량 메모리 공간이 급증함
         // 3개의 배열 용량이 수백MB, 수GB 수준이면 Concat 함수 사용시 메모리 사용 과다로 문제 발생함. 특히 Concat 함수를 두번 연속 사용하다보니 메모리 문제 발생 가능성 더욱 높아짐 
@@ -28,7 +29,7 @@ namespace Common_glTF_Exporter.Export
                 byte[] jsonChunk = GlbJsonInfo.Get(json);
                 byte[] binChunk = GlbBinInfo.Get(binaryFileData);
                 byte[] headerChunk = GlbHeaderInfo.Get(jsonChunk, binChunk);
-                string fileDirectory = string.Concat(path, ".glb");
+                string fileDirectory = string.Concat(path, GLB);
                 int totalLength = headerChunk.Length + jsonChunk.Length + binChunk.Length; // 필요한 메모리 버퍼 크기를 미리 정확하게 계산 (int 범위 내) 
                 byte[] exportArray = new byte[totalLength]; // 정확한 크기만큼 메모리 할당 
 
@@ -40,7 +41,7 @@ namespace Common_glTF_Exporter.Export
                 Buffer.BlockCopy(binChunk, 0, exportArray, headerChunk.Length + jsonChunk.Length, binChunk.Length); // exportArray 메모리에 binChunk 복사 
 
                 File.WriteAllBytes(fileDirectory, exportArray);
-                Log.d($"[{fileDirectory}] 저장완료");
+                Log.d($"\"{fileDirectory}\" 저장");
             }
             catch (Exception ex)
             {
