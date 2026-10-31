@@ -1,0 +1,5 @@
+{
+  "Database": {
+    "ConnectionString": "Server=127.0.0.1,1433;Database=RevitData;User ID=sa;Password=12345678a!;Encrypt=True;TrustServerCertificate=True;"
+  }
+}
