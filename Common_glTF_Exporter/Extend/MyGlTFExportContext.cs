@@ -53,15 +53,16 @@ namespace Common_glTF_Exporter.Core
     {
         private readonly GLTFExportContext _exporter;
 
-        public MyGLTFExportContext(Document doc)
-        {
-            _exporter = new GLTFExportContext(doc);
-            Log.d($"doc[{doc.PathName}]");
-        }
+        //public MyGLTFExportContext(Document doc)
+        //{
+        //    _exporter = new GLTFExportContext(doc);
+        //    Log.d($"doc[{doc.PathName}]");
+        //}
 
         public MyGLTFExportContext(Document doc, View view)
         {
             _exporter = new GLTFExportContext(doc, view);
+            MySettings.RvtPath = doc.PathName; // 필요 
             Log.d($"doc[{doc.PathName}] view[{view.Name}]");
         }
 

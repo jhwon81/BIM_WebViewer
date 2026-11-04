@@ -1,6 +1,7 @@
 ﻿using Autodesk.Revit.DB;
 using Common_glTF_Exporter.EportUtils;
 using Common_glTF_Exporter.Export;
+using Common_glTF_Exporter.Materials;
 using Common_glTF_Exporter.Model;
 using Common_glTF_Exporter.Transform;
 using Common_glTF_Exporter.Utils;
@@ -81,11 +82,16 @@ namespace Common_glTF_Exporter.Core
             }
         }
 
-        public GLTFExportContext(Document doc)
+        static GLTFExportContext()
         {
-            currentDocument = doc;
-            currentView = doc.ActiveView;
+            TexturePaths = TextureLocation.GetPaths(); // OnMaterial() 
         }
+
+        //public GLTFExportContext(Document doc)
+        //{
+        //    currentDocument = doc;
+        //    currentView = doc.ActiveView;
+        //}
 
         public GLTFExportContext(Document doc, View view)
         {

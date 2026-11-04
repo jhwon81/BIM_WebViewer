@@ -17,6 +17,7 @@ using System.Threading.Tasks;
 namespace Revit_glTF_Exporter
 {
 
+
     public static class DatabaseUtil
     {
         static DatabaseUtil()
@@ -473,7 +474,7 @@ namespace Revit_glTF_Exporter
         //   Autodesk.Revit.DB.BuiltInCategory 
         public static void EnumTypes_JSON(Document doc, string jsonPath)
         {
-            EnumTypes enumTypes = new EnumTypes();
+            var enumTypes = new EnumTypes();
             try
             {
                 { // StorageType 열거형 테이블 INSERT 쿼리 생성 

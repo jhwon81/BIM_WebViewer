@@ -2,6 +2,7 @@
 using Common_glTF_Exporter.Utils;
 using RED;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text.Encodings.Web;
@@ -73,13 +74,15 @@ namespace Common_glTF_Exporter
             flipAxis = true;
             compression = CompressionEnum.None;
             units = UnitTypeId.Feet; // ConvertFeetToUnitTypeId() 에서 UnitTypeId.Feet 으로 설정된다 
-
+            bShouldStopOnError = false;
             Space = "    ";
             SQL_NULL = "NULL";
 
             bOpenAndActiveDocument = false;
             bAppendRvtPath = true; // 추출한 rvt path 를 gltf/glb 파일에 포함 여부 
             bShouldPrependTimeStampToFilename = true; // true: "261028_163301 rac_basic_sample_project", false: "rac_basic_sample_project"
+            bToMSSQL = true; // MSSQL 에 저장 여부 
+            bToSqlite = true; // Sqlite 에 저장 여부 
             bToDB = true; // Element의 Parameter 정보를 DB에 저장할지 여부, true: gltf/glb에 최소한의 식별값인 Element UniqueId만 저장, false: gltf/glb에 모든 parameter 저장 
             bExportModelDataToSQL = true; // INSERT 쿼리문 파일을 생성할지 여부. 
             bExportModelDataToJson = true; // 파라미터 속성들을 json 으로 출력할지 여부.  이 json 파일을 읽어서 sql 쿼리문 생성 또는 Entity Framework 에 사용할 목적. Revit 을 띄워 추출하는게 오래걸리니까 json 으로 한번만 추출해놓고 사용한다. 
@@ -97,6 +100,7 @@ namespace Common_glTF_Exporter
         public bool flipAxis { get; set; }
         public CompressionEnum compression { get; set; }
         public ForgeTypeId units { get; set; } // ConvertFeetToUnitTypeId() 에서 UnitTypeId.Feet 으로 설정된다 
+        public bool bShouldStopOnError { get; set; }
 
         ///////////////////////////////////////////////////////////////////////////////////////
         public string Space { get; set; }
@@ -106,6 +110,8 @@ namespace Common_glTF_Exporter
         public bool bOpenAndActiveDocument { get; }
         public bool bAppendRvtPath { get; set; } // 추출한 rvt path 를 gltf/glb 파일에 포함 여부 
         public bool bShouldPrependTimeStampToFilename { get; set; } // true: "261028_163301 rac_basic_sample_project", false: "rac_basic_sample_project"
+        public bool bToMSSQL { get; set; } // MSSQL 서버에 저장할지 여부 
+        public bool bToSqlite { get; set; } // Sqlite 파일에 저장할지 여부 
         public bool bToDB { get; set; } // Element의 Parameter 정보를 DB에 저장할지 여부, true: gltf/glb에 최소한의 식별값인 Element UniqueId만 저장, false: gltf/glb에 모든 parameter 저장 
         public bool bExportModelDataToSQL { get; set; } // INSERT 쿼리문 파일을 생성할지 여부. 
         public bool bExportModelDataToJson { get; set; } // 파라미터 속성들을 json 으로 출력할지 여부.  이 json 파일을 읽어서 sql 쿼리문 생성 또는 Entity Framework 에 사용할 목적. Revit 을 띄워 추출하는게 오래걸리니까 json 으로 한번만 추출해놓고 사용한다. 
@@ -253,6 +259,75 @@ namespace Common_glTF_Exporter.Utils
             options.Converters.Add(new ForgeTypeIdJsonConverter()); // string <-> ForgeTypeId 변환 
             string json = JsonSerializer.Serialize<Values>(Values, options);
             File.WriteAllText(_MySettingsPath, json);
+        }
+
+
+
+
+
+
+        //////////////////////////////////////////////////////////////////////////////////////////////////////
+        //////////////////////////////////////////////////////////////////////////////////////////////////////
+        // 1. 자동으로 모든 정적 멤버를 TXT로 저장
+        public static void Save(int a)
+        {
+            List<string> lines = new List<string>();
+            Type type = typeof(MySettings);
+
+            // 정적 필드(멤버변수) 추출
+            FieldInfo[] fields = type.GetFields(BindingFlags.Static | BindingFlags.Public);
+            foreach (var field in fields)
+            {
+                lines.Add($"{field.Name}={field.GetValue(null)}");
+            }
+
+            // 정적 프로퍼티 추출
+            PropertyInfo[] properties = type.GetProperties(BindingFlags.Static | BindingFlags.Public);
+            foreach (var prop in properties)
+            {
+                if (prop.CanRead && prop.CanWrite) // 읽고 쓰기가 모두 가능한 것만
+                {
+                    lines.Add($"{prop.Name}={prop.GetValue(null, null)}");
+                }
+            }
+
+            File.WriteAllLines(_MySettingsPath, lines);
+        }
+
+        // 2. TXT 파일을 읽어 자동으로 정적 멤버에 값 주입 (복구)
+        public static void Load()
+        {
+            if (!File.Exists(_MySettingsPath))
+                return;
+
+            Type type = typeof(MySettings);
+            string[] lines = File.ReadAllLines(_MySettingsPath);
+
+            foreach (string line in lines)
+            {
+                string[] parts = line.Split(new char[] { '=' }, 2);
+                if (parts.Length < 2) continue;
+
+                string name = parts[0];
+                string valueStr = parts[1];
+
+                // 필드 찾아서 값 넣기
+                FieldInfo field = type.GetField(name, BindingFlags.Static | BindingFlags.Public);
+                if (field != null)
+                {
+                    object convertedValue = Convert.ChangeType(valueStr, field.FieldType);
+                    field.SetValue(null, convertedValue);
+                    continue;
+                }
+
+                // 프로퍼티 찾아서 값 넣기
+                PropertyInfo prop = type.GetProperty(name, BindingFlags.Static | BindingFlags.Public);
+                if (prop != null && prop.CanWrite)
+                {
+                    object convertedValue = Convert.ChangeType(valueStr, prop.PropertyType);
+                    prop.SetValue(null, convertedValue, null);
+                }
+            }
         }
 
     }

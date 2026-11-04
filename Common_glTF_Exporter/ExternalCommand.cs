@@ -41,16 +41,15 @@
                     bool bClose, bExists;
 
                     // 
-                    for (int i = 0; i < RvtFiles.Count; i++)
+                    for (int iFile = 0; iFile < RvtFiles.Count; iFile++)
                     {
                         try
                         {
-                            path = RvtFiles[i];
+                            path = RvtFiles[iFile];
                             Log.d(path);
                             bExists = File.Exists(path);
                             if (MySettings.Values.bOpenAndActiveDocument)
                             { // 활성 문서로 열기 
-                                BasicFileInfo info = BasicFileInfo.Extract(path);
                                 uidoc = uiapp.OpenAndActivateDocument(path);
                                 if (uidoc == null)
                                 {
@@ -60,7 +59,7 @@
 
                                 doc = uidoc.Document;
                                 docPathName = doc.PathName;
-                                Log.d($"[{i + 1}/{RvtFiles.Count}] [{doc.PathName}]");
+                                Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{doc.PathName}]");
 
                                 if (prevDoc != null && prevDocPathName != null)
                                 {
@@ -71,7 +70,7 @@
                                 if (CanExportActiveDocument(doc) == false)
                                 { // rfa 파일 제외 
                                     bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
-                                    Log.d($"[{i + 1}/{RvtFiles.Count}] [{docPathName}] [bClose: {bClose}] Export Failed.");
+                                    Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{docPathName}] [bClose: {bClose}] Export Failed.");
                                     continue;
                                 }
                                 ExportActiveDocument(uidoc);
@@ -82,7 +81,7 @@
                             { // 비활성 문서로 열기 
                                 doc = app.OpenDocumentFile(path);
                                 docPathName = doc.PathName;
-                                if (i == 0 && MySettings.Values.bToDB & MySettings.Values.bExportModelDataToJson) // 한번만 json 으로 추출 
+                                if (iFile == 0 && MySettings.Values.bToDB & MySettings.Values.bExportModelDataToJson) // 한번만 json 으로 추출 
                                 { // 열거형 타입들의 값들을 json 으로 추출 (json 에 저장하고 콘솔앱에서 sql 쿼리문 생성 쉽게하도록하기 위해) 
                                     string dbdir = MySettings.OutputDir;
                                     string fileNameWithoutExt = MySettings.Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} Revit_Enum" : "Revit_Enum";
@@ -92,16 +91,16 @@
                                     if (DatabaseUtil.dbfile(MySettings.DbPath, doc) == false) // DB파일 없으면 생성, TABLE 생성 및 열거형 테이블 데이터 삽입 
                                         throw new Exception("db_path 파일, CREATE_TABLE.sql 파일 둘다 없는경우 명령 수행 불가!!");
                                 }
-                                Log.d($"[{i + 1}/{RvtFiles.Count}] [{docPathName}]");
+                                Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{docPathName}]");
                                 if (doc.IsFamilyDocument)
                                 { // rfa 파일 제외 
                                     bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
-                                    Log.d($"[{i + 1}/{RvtFiles.Count}] [{docPathName}] [bClose: {bClose}] Export Failed.");
+                                    Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{docPathName}] [bClose: {bClose}] Export Failed.");
                                     continue;
                                 }
                                 Export(doc);
                                 bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
-                                Log.d($"[{i + 1}/{RvtFiles.Count}] [{docPathName}] [bClose: {bClose}]");
+                                Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{docPathName}] [bClose: {bClose}]");
                             } // 비활성 문서 
                         }
                         catch (Exception e)
@@ -164,15 +163,23 @@
             }
 
             {
-                GLTFExportContext.TexturePaths = TextureLocation.GetPaths(); // 클래스 정적 멤버라 한번만 초기화하면된다  @"Autodesk Shared\Materials\Textures\"   Material 이 Texture 인 경우 사용 
-                MySettings.RvtPath = doc.PathName;
-                string rvtfileNameWithoutExt = MySettings.RvtFileNameWithoutExt; // "Technical_school-current_m"
-                string outputFileNameWithoutExt = $"{RED.Globals.TimeStamp(0)} {rvtfileNameWithoutExt}"; // "261017_163100 Technical_school-current_m"
-                View3D exportView = view as View3D;
-                MyGLTFExportContext ctx = new MyGLTFExportContext(doc, exportView);
+                // MySettings 의 설정값이 모두 제대로 설정되어있는지 체크 함수 필요 
+                MyGLTFExportContext ctx = new MyGLTFExportContext(doc, view);
                 CustomExporter exporter = new CustomExporter(doc, ctx);
-                exporter.ShouldStopOnError = false;
-                exporter.Export(exportView as View); // GLTFExportContext doc.ActiveView 를 사용하는데 doc.ActiveView 는 읽기전용이라 설정 불가.. 
+                exporter.ShouldStopOnError = MySettings.Values.bShouldStopOnError;
+                { // 확인용 
+                    bool IsValidObject = exporter.IsValidObject;
+                    bool IncludeGeometricObjects = exporter.IncludeGeometricObjects;
+                    DisplayStyle Export2DForceDisplayStyle = exporter.Export2DForceDisplayStyle;
+                    bool Export2DGeometricObjectsIncludingPatternLines = exporter.Export2DGeometricObjectsIncludingPatternLines;
+                    bool Export2DIncludingAnnotationObjects = exporter.Export2DIncludingAnnotationObjects;
+                    Log.d($"CustomExporter.IsValidObject: {IsValidObject}");
+                    Log.d($"CustomExporter.IncludeGeometricObjects: {IncludeGeometricObjects}");
+                    Log.d($"CustomExporter.Export2DForceDisplayStyle: {Export2DForceDisplayStyle}{Export2DGeometricObjectsIncludingPatternLines}");
+                    Log.d($"CustomExporter.Export2DGeometricObjectsIncludingPatternLines: {Export2DGeometricObjectsIncludingPatternLines}");
+                    Log.d($"CustomExporter.Export2DIncludingAnnotationObjects: {Export2DIncludingAnnotationObjects}");
+                }
+                exporter.Export(view);
             }
         }
 
@@ -187,15 +194,23 @@
             }
 
             {
-                GLTFExportContext.TexturePaths = TextureLocation.GetPaths(); // 클래스 정적 멤버라 한번만 초기화하면된다  @"Autodesk Shared\Materials\Textures\"   Material 이 Texture 인 경우 사용 
-                MySettings.RvtPath = doc.PathName;
-                string rvtfileNameWithoutExt = MySettings.RvtFileNameWithoutExt; // "Technical_school-current_m"
-                string outputFileNameWithoutExt = $"{RED.Globals.TimeStamp(0)} {rvtfileNameWithoutExt}"; // "261017_163100 Technical_school-current_m"
-                View3D exportView = view as View3D;
-                MyGLTFExportContext ctx = new MyGLTFExportContext(doc, exportView);
+                // MySettings 의 설정값이 모두 제대로 설정되어있는지 체크 함수 필요 
+                MyGLTFExportContext ctx = new MyGLTFExportContext(doc, view);
                 CustomExporter exporter = new CustomExporter(doc, ctx);
-                exporter.ShouldStopOnError = false;
-                exporter.Export(exportView as View); // GLTFExportContext doc.ActiveView 를 사용하는데 doc.ActiveView 는 읽기전용이라 설정 불가.. 
+                exporter.ShouldStopOnError = MySettings.Values.bShouldStopOnError;
+                { // 확인용 
+                    bool IsValidObject = exporter.IsValidObject;
+                    bool IncludeGeometricObjects = exporter.IncludeGeometricObjects;
+                    DisplayStyle Export2DForceDisplayStyle = exporter.Export2DForceDisplayStyle;
+                    bool Export2DGeometricObjectsIncludingPatternLines = exporter.Export2DGeometricObjectsIncludingPatternLines;
+                    bool Export2DIncludingAnnotationObjects = exporter.Export2DIncludingAnnotationObjects;
+                    Log.d($"CustomExporter.IsValidObject: {IsValidObject}");
+                    Log.d($"CustomExporter.IncludeGeometricObjects: {IncludeGeometricObjects}");
+                    Log.d($"CustomExporter.Export2DForceDisplayStyle: {Export2DForceDisplayStyle}{Export2DGeometricObjectsIncludingPatternLines}");
+                    Log.d($"CustomExporter.Export2DGeometricObjectsIncludingPatternLines: {Export2DGeometricObjectsIncludingPatternLines}");
+                    Log.d($"CustomExporter.Export2DIncludingAnnotationObjects: {Export2DIncludingAnnotationObjects}");
+                }
+                exporter.Export(view);
             }
         }
 
