@@ -3,6 +3,7 @@ using Common_glTF_Exporter.Utils;
 using dracowrapper;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using RvtExportUtil;
 using System;
 using System.Collections.Generic;
 using System.IO;

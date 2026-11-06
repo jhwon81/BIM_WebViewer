@@ -8,8 +8,10 @@
     using Common_glTF_Exporter.Core;
     using Common_glTF_Exporter.Materials;
     using Common_glTF_Exporter.Utils;
+    using EF_ToDB;
     using RED;
     using Revit_glTF_Exporter.Models;
+    using RvtExportUtil;
     using System;
     using System.Collections.Generic;
     using System.Diagnostics;
@@ -29,6 +31,7 @@
             {
                 UIApplication uiapp = commandData.Application;
                 UIDocument uidoc = uiapp.ActiveUIDocument;
+                //Document doc2 = commandData.Application.ActiveUIDocument?.Document;
                 Application app = uiapp.Application;
 
                 {
@@ -39,14 +42,13 @@
                     string path, docPathName, prevDocPathName = null;
                     Document doc, prevDoc = null;
                     bool bClose, bExists;
-
                     // 
                     for (int iFile = 0; iFile < RvtFiles.Count; iFile++)
                     {
                         try
                         {
                             path = RvtFiles[iFile];
-                            Log.d(path);
+                            Log.d("=======================================================================================================");
                             bExists = File.Exists(path);
                             if (MySettings.Values.bOpenAndActiveDocument)
                             { // 활성 문서로 열기 
@@ -60,7 +62,17 @@
                                 doc = uidoc.Document;
                                 docPathName = doc.PathName;
                                 Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{doc.PathName}]");
+                                { // Enum 데이터들(StorageType, BuiltInParameter, BuiltInCategory)이 제대로 저장되어있지 않으면 추출하여 저장함
+                                    if (RvtToDB.IsExistEnumTableAndData() == false)
+                                    {
+                                        var enumTypes = SqliteHelper.ExtractEnumTypes(doc);
+                                        MssqlHelper.CommitDbEntities(enumTypes);
+                                    }
+                                    if (RvtToDB.IsExistEnumTableAndData() == false)
+                                    {
 
+                                    }
+                                }
                                 if (prevDoc != null && prevDocPathName != null)
                                 {
                                     bClose = prevDoc.Close(false);
@@ -81,17 +93,27 @@
                             { // 비활성 문서로 열기 
                                 doc = app.OpenDocumentFile(path);
                                 docPathName = doc.PathName;
-                                if (iFile == 0 && MySettings.Values.bToDB & MySettings.Values.bExportModelDataToJson) // 한번만 json 으로 추출 
+                                if (iFile == 0 && MySettings.Values.bToSqlite & MySettings.Values.bExportModelDataToJson) // 한번만 json 으로 추출 
                                 { // 열거형 타입들의 값들을 json 으로 추출 (json 에 저장하고 콘솔앱에서 sql 쿼리문 생성 쉽게하도록하기 위해) 
-                                    string dbdir = MySettings.OutputDir;
                                     string fileNameWithoutExt = MySettings.Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} Revit_Enum" : "Revit_Enum";
                                     string fileName = $"{fileNameWithoutExt}.json";
-                                    string jsonPath = Path.GetFullPath($@"{dbdir}\{fileName}");
-                                    DatabaseUtil.EnumTypes_JSON(doc, jsonPath);
-                                    if (DatabaseUtil.dbfile(MySettings.DbPath, doc) == false) // DB파일 없으면 생성, TABLE 생성 및 열거형 테이블 데이터 삽입 
+                                    string jsonPath = Path.GetFullPath($@"{MySettings.OutputDir}\{fileName}");
+                                    SqliteHelper.EnumTypesToJSON(doc, jsonPath);
+                                    if (SqliteHelper.CreateIfNotExists(SqliteHelper.DbPath, doc) == false) // DB파일 없으면 생성, TABLE 생성 및 열거형 테이블 데이터 삽입 
                                         throw new Exception("db_path 파일, CREATE_TABLE.sql 파일 둘다 없는경우 명령 수행 불가!!");
                                 }
                                 Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{docPathName}]");
+                                { // Enum 데이터들(StorageType, BuiltInParameter, BuiltInCategory)이 제대로 저장되어있지 않으면 추출하여 저장함
+                                    if (RvtToDB.IsExistEnumTableAndData() == false)
+                                    {
+                                        var enumTypes = SqliteHelper.ExtractEnumTypes(doc);
+                                        MssqlHelper.CommitDbEntities(enumTypes);
+                                    }
+                                    if (RvtToDB.IsExistEnumTableAndData() == false)
+                                    {
+
+                                    }
+                                }
                                 if (doc.IsFamilyDocument)
                                 { // rfa 파일 제외 
                                     bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
@@ -164,7 +186,7 @@
 
             {
                 // MySettings 의 설정값이 모두 제대로 설정되어있는지 체크 함수 필요 
-                MyGLTFExportContext ctx = new MyGLTFExportContext(doc, view);
+                var ctx = new RvtExportContext(doc, view);
                 CustomExporter exporter = new CustomExporter(doc, ctx);
                 exporter.ShouldStopOnError = MySettings.Values.bShouldStopOnError;
                 { // 확인용 
@@ -175,7 +197,7 @@
                     bool Export2DIncludingAnnotationObjects = exporter.Export2DIncludingAnnotationObjects;
                     Log.d($"CustomExporter.IsValidObject: {IsValidObject}");
                     Log.d($"CustomExporter.IncludeGeometricObjects: {IncludeGeometricObjects}");
-                    Log.d($"CustomExporter.Export2DForceDisplayStyle: {Export2DForceDisplayStyle}{Export2DGeometricObjectsIncludingPatternLines}");
+                    Log.d($"CustomExporter.Export2DForceDisplayStyle: {Export2DForceDisplayStyle}");
                     Log.d($"CustomExporter.Export2DGeometricObjectsIncludingPatternLines: {Export2DGeometricObjectsIncludingPatternLines}");
                     Log.d($"CustomExporter.Export2DIncludingAnnotationObjects: {Export2DIncludingAnnotationObjects}");
                 }
@@ -195,7 +217,7 @@
 
             {
                 // MySettings 의 설정값이 모두 제대로 설정되어있는지 체크 함수 필요 
-                MyGLTFExportContext ctx = new MyGLTFExportContext(doc, view);
+                var ctx = new RvtExportContext(doc, view);
                 CustomExporter exporter = new CustomExporter(doc, ctx);
                 exporter.ShouldStopOnError = MySettings.Values.bShouldStopOnError;
                 { // 확인용 
@@ -206,7 +228,7 @@
                     bool Export2DIncludingAnnotationObjects = exporter.Export2DIncludingAnnotationObjects;
                     Log.d($"CustomExporter.IsValidObject: {IsValidObject}");
                     Log.d($"CustomExporter.IncludeGeometricObjects: {IncludeGeometricObjects}");
-                    Log.d($"CustomExporter.Export2DForceDisplayStyle: {Export2DForceDisplayStyle}{Export2DGeometricObjectsIncludingPatternLines}");
+                    Log.d($"CustomExporter.Export2DForceDisplayStyle: {Export2DForceDisplayStyle}");
                     Log.d($"CustomExporter.Export2DGeometricObjectsIncludingPatternLines: {Export2DGeometricObjectsIncludingPatternLines}");
                     Log.d($"CustomExporter.Export2DIncludingAnnotationObjects: {Export2DIncludingAnnotationObjects}");
                 }

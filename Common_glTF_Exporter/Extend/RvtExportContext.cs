@@ -9,6 +9,8 @@ using glTF.Manipulator.Schema;
 using glTF.Manipulator.Utils;
 using RED;
 using Revit_glTF_Exporter;
+using Revit_glTF_Exporter.Models;
+using RvtExportUtil;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,6 +18,8 @@ using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
+using System.Windows.Controls;
+using System.Windows.Interop;
 using Buffer = glTF.Manipulator.Schema.Buffer;
 using View = Autodesk.Revit.DB.View;
 
@@ -49,17 +53,12 @@ using View = Autodesk.Revit.DB.View;
 namespace Common_glTF_Exporter.Core
 {
     // GLTFExportContext를 내부 멤버로 두고 IExportContext를 구현 
-    public class MyGLTFExportContext : IExportContext
+    // Rvt 모델 객체들의 DTO 추출을 위한 클래스 
+    public class RvtExportContext : IExportContext
     {
         private readonly GLTFExportContext _exporter;
 
-        //public MyGLTFExportContext(Document doc)
-        //{
-        //    _exporter = new GLTFExportContext(doc);
-        //    Log.d($"doc[{doc.PathName}]");
-        //}
-
-        public MyGLTFExportContext(Document doc, View view)
+        public RvtExportContext(Document doc, View view)
         {
             _exporter = new GLTFExportContext(doc, view);
             MySettings.RvtPath = doc.PathName; // 필요 
@@ -69,28 +68,28 @@ namespace Common_glTF_Exporter.Core
         public bool Start() // 
         {
             bool bRes = _exporter.Start();
-            if (MySettings.Values.bToDB)
-            {
-                DatabaseUtil.AddFile(_exporter.currentDocument);
-            }
+            ExportContextToDTO.Create(_exporter.currentDocument);
             Log.d(bRes);
-
             return bRes;
         }
 
         public void Finish() // 
         {
             _exporter.Finish();
-            if (MySettings.Values.bToDB)
-            { // DB에 저장 
-                DatabaseUtil.Commit();
+            if (MySettings.Values.bToSqlite)
+            { // Sqlite에 저장 
+                SqliteHelper.CommitWithSQL(ExportContextToDTO.rvtFileDTO);
+            }
+            if (MySettings.Values.bToMSSQL)
+            { // MSSQL에 저장 
+                MssqlHelper.CommitDbEntities(ExportContextToDTO.rvtFileDTO);
             }
             if (MySettings.Values.bExportModelDataToJson)
             { // RvtFileDTO 객체를 json 으로 저장하여 sql 쿼리문 생성할때 활용 가능 (Revit 띄우지 않고 일반 콘솔앱에서 sql 생성 테스트용) 
-                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(DatabaseUtil.rvtFileDTO.Path);
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(ExportContextToDTO.rvtFileDTO.Path);
                 string fileName = MySettings.Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} {fileNameWithoutExt}" : fileNameWithoutExt;
                 string jsonPath = Path.GetFullPath($@"{MySettings.OutputDir}\{fileName}.json");
-                DatabaseUtil.Export(jsonPath, DatabaseUtil.rvtFileDTO);
+                SqliteHelper.ToJson(jsonPath, ExportContextToDTO.rvtFileDTO);
                 Log.d(jsonPath);
             }
             else
@@ -108,19 +107,9 @@ namespace Common_glTF_Exporter.Core
         public void OnElementEnd(ElementId elementId) // 
         {
             _exporter.OnElementEnd(elementId);
-            if (MySettings.Values.bToDB)
+            if (_exporter.currentElement != null)
             {
-                if (_exporter.currentElement != null)
-                {
-                    DatabaseUtil.AddElement(_exporter.currentElement, _exporter.currentView);
-                }
-                else
-                {
-                    // OnElementBegin()의 ElementValidations.ShouldSkipElement(),
-                    // OnElementEnd()의 ElementValidations.ShouldOmitElement() 에서 걸러진 
-                    // Element 는 currentElement가 null 이므로 Skip 한다 
-
-                }
+                ExportContextToDTO.AddElement(_exporter.currentElement, _exporter.currentView);
             }
         }
 
@@ -201,5 +190,82 @@ namespace Common_glTF_Exporter.Core
         {
             _exporter.OnFaceEnd(node);
         }
+
     }
+
+
+    // Revit Model 요소들 - Document, Element, Parameter  =>  DTO 변환 
+    // 이 클래스는 Autodesk.Revit.DB 의존성 
+    // RvtDTOExportContext 에서 사용 
+    public static class ExportContextToDTO
+    {
+        public static RvtFileDTO rvtFileDTO { get; set; }
+
+        // Autodesk.Revit.DB.Document DTO 객체 생성하여 반환 
+        public static void Create(Document doc)
+        {
+            rvtFileDTO = new RvtFileDTO();
+            rvtFileDTO.Path = doc.PathName;
+            rvtFileDTO.Name = Path.GetFileName(rvtFileDTO.Path);
+        }
+
+        // Autodesk.Revit.DB.Element DTO 객체 생성 및 Element의 Parameter도 DTO 생성하여 RvtFileDTO에 append 
+        public static void AddElement(Element elem, View view) // view: BoundingBoxXYZ 추출에 필요함 
+        {
+            ElementDTO elemDTO = new ElementDTO();
+            elemDTO.ElementId = elem.Id.IntegerValue;
+            elemDTO.UniqueId = elem.UniqueId;
+            elemDTO.Name = elem.Name;
+            elemDTO.CategoryName = elem.Category.BuiltInCategory.ToString();
+
+            { // BoundingBoxXYZ 
+                Document doc = elem.Document;
+                if (view != null)
+                {
+                    ElementId viewId = view.Id;
+                    var view3d = (doc.GetElement(viewId) as Element) as Autodesk.Revit.DB.View3D;
+                    Autodesk.Revit.DB.BoundingBoxXYZ bbox = elem.get_BoundingBox(view3d);
+                    if (bbox != null)
+                    {
+                        elemDTO.BBoxMinPt.X = bbox.Min.X;
+                        elemDTO.BBoxMinPt.Y = bbox.Min.Y;
+                        elemDTO.BBoxMinPt.Z = bbox.Min.Z;
+                        elemDTO.BBoxMaxPt.X = bbox.Max.X;
+                        elemDTO.BBoxMaxPt.Y = bbox.Max.Y;
+                        elemDTO.BBoxMaxPt.Z = bbox.Max.Z;
+                    }
+                    else
+                    {
+                        elemDTO.BBoxMinPt = null;
+                        elemDTO.BBoxMaxPt = null;
+                    }
+                }
+                else
+                {
+                    elemDTO.BBoxMinPt = null;
+                    elemDTO.BBoxMaxPt = null;
+                }
+            }
+            { // Parameter 
+                Dictionary<string, string> dict = Util.GetElementParameters(elem, false);
+                KeyValuePair<string, string> pair;
+                string Key, Value, str;
+                ParameterDTO paramDTO;
+                for (int i = 0; i < dict.Count; i++)
+                {
+                    pair = dict.ElementAt(i);
+                    Key = pair.Key;
+                    str = pair.Value;
+                    Value = pair.Value.Replace("\'", "\'\'");
+                    paramDTO = new ParameterDTO();
+                    paramDTO.BuiltInParameter = Key;
+                    paramDTO.Value = Value;
+                    elemDTO.Parameters.Add(paramDTO);
+                }
+            }
+            rvtFileDTO.lstElementDTO.Add(elemDTO);
+        }
+    }
+
+
 }

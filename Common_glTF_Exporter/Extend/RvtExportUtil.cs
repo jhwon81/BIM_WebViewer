@@ -1,35 +1,72 @@
 ﻿
 using Autodesk.Revit.DB;
+using Common_glTF_Exporter;
 using Common_glTF_Exporter.Utils;
+using EF_ToDB;
 using Microsoft.Data.Sqlite;
 using RED;
+using Revit_glTF_Exporter;
 using Revit_glTF_Exporter.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Policy;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
 using System.Threading.Tasks;
 
-namespace Revit_glTF_Exporter
+namespace RvtExportUtil
 {
-
-
-    public static class DatabaseUtil
+    // MSSQL - Entity Framework 6.52 사용하여 저장 
+    public static class MssqlHelper
     {
-        static DatabaseUtil()
+        static MssqlHelper()
         {
-            Log.d();
+
         }
 
-        public static string create_table_sql_path { get; set; } = Path.GetFullPath(Path.Combine(MySettings.SqlDir, "CREATE_TABLE.sql"));
-        public static string insert_enum_sql_path { get; set; } = Path.GetFullPath(Path.Combine(MySettings.SqlDir, "INSERT_EnumType.sql"));
+        public static void CommitDbEntities(EnumTypes enumTypes)
+        { // MSSQL에 저장 
+            RvtToDB.EnumToDB(enumTypes);
+        }
 
-        public static RvtFileDTO rvtFileDTO { get; set; } = null;
+        public static void CommitDbEntities(RvtFileDTO rvtFileDTO)
+        { // MSSQL에 저장 
+            RvtToDB.RvtDTOToDB(rvtFileDTO);
+        } // CommitDbEntities(RvtFileDTO rvtFileDTO) 
+    }
 
+    // Sqlite - SQL 사용하여 저장 
+    public static class SqliteHelper
+    {
+        public static string Space { get; }
+        public static string SQL_NULL { get; }
+        public static string SqlDir { get; }
+        public static bool bShouldPrependTimeStampToFilename { get; }
+        public static string dbFileNameWithoutExt { get; }
+        public static string DbPath { get; }
+        public static string ConnectionString { get; }
+        public static string create_table_sql_path { get; }
+        public static string insert_enum_sql_path { get; }
+        static SqliteHelper()
+        {
+            Log.d();
+            Space = "    ";
+            SQL_NULL = "NULL";
+            SqlDir = Path.GetFullPath(Path.Combine(MySettings.WorkingDir, "Sql"));
+            dbFileNameWithoutExt = "RVT_DATA";
+            bShouldPrependTimeStampToFilename = MySettings.Values.bShouldPrependTimeStampToFilename;
+            string FileName = bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} {dbFileNameWithoutExt}" : dbFileNameWithoutExt;
+            DbPath = Path.GetFullPath(Path.Combine(MySettings.OutputDir, FileName + ".db"));
+            ConnectionString = $"Data Source = {DbPath}";
+            if (!Directory.Exists(SqlDir))
+                Directory.CreateDirectory(SqlDir);
+            create_table_sql_path = Path.GetFullPath(Path.Combine(SqlDir, "CREATE_TABLE.sql"));
+            insert_enum_sql_path = Path.GetFullPath(Path.Combine(SqlDir, "INSERT_EnumType.sql"));
+        }
         //////////////////////////////////////////////////////////
 
         public enum fields
@@ -39,85 +76,26 @@ namespace Revit_glTF_Exporter
             Key,
             Value
         }
+        //////////////////////////////////////////////////////////
 
-        public static void AddFile(Document doc)
-        {
-            rvtFileDTO = new RvtFileDTO();
-            rvtFileDTO.Path = doc.PathName;
-            rvtFileDTO.Name = Path.GetFileName(rvtFileDTO.Path);
-        }
 
-        public static void AddElement(Element elem, View view)
-        {
-            ElementDTO elemDTO = new ElementDTO();
-            elemDTO.ElementId = elem.Id.IntegerValue;
-            elemDTO.UniqueId = elem.UniqueId;
-            elemDTO.Name = elem.Name;
-            elemDTO.CategoryName = elem.Category.BuiltInCategory.ToString();
 
-            { // BoundingBoxXYZ 
-                Document doc = elem.Document;
-                if (view != null)
-                {
-                    ElementId viewId = view.Id;
-                    var view3d = (doc.GetElement(viewId) as Element) as Autodesk.Revit.DB.View3D;
-                    Autodesk.Revit.DB.BoundingBoxXYZ bbox = elem.get_BoundingBox(view3d);
-                    if (bbox != null)
-                    {
-                        elemDTO.BBoxMinPt.X = bbox.Min.X;
-                        elemDTO.BBoxMinPt.Y = bbox.Min.Y;
-                        elemDTO.BBoxMinPt.Z = bbox.Min.Z;
-                        elemDTO.BBoxMaxPt.X = bbox.Max.X;
-                        elemDTO.BBoxMaxPt.Y = bbox.Max.Y;
-                        elemDTO.BBoxMaxPt.Z = bbox.Max.Z;
-                    }
-                    else
-                    {
-                        elemDTO.BBoxMinPt = null;
-                        elemDTO.BBoxMaxPt = null;
-                    }
-                }
-                else
-                {
-                    elemDTO.BBoxMinPt = null;
-                    elemDTO.BBoxMaxPt = null;
-                }
-            }
-            { // Parameter 
-                Dictionary<string, string> dict = Util.GetElementParameters(elem, false);
-                KeyValuePair<string, string> pair;
-                string Key, Value, str;
-                ParameterDTO paramDTO;
-                for (int i = 0; i < dict.Count; i++)
-                {
-                    pair = dict.ElementAt(i);
-                    Key = pair.Key;
-                    str = pair.Value;
-                    Value = pair.Value.Replace("\'", "\'\'");
-                    paramDTO = new ParameterDTO();
-                    paramDTO.BuiltInParameter = Key;
-                    paramDTO.Value = Value;
-                    elemDTO.Parameters.Add(paramDTO);
-                }
-            }
-            rvtFileDTO.lstElementDTO.Add(elemDTO);
-        }
 
         /// <summary>
         /// rvtFileDTO에 저장된 File, Elements, Parameters 의 데이터를 SQL 쿼리문으로 일괄생성후 sqlite에 일괄 저장한다 
         /// 
         /// </summary>
-        public static void Commit()
-        { // DB 에 INSERT 
+        public static void CommitWithSQL(RvtFileDTO rvtFileDTO)
+        { // Sqlite에 INSERT 
             List<string> lstSql = new List<string>();
 
             try
             {
-                string Path;
+                string path;
                 { // 1. INSERT - File 정보 
-                    Path = rvtFileDTO.Path;
+                    path = rvtFileDTO.Path;
                     string Name = rvtFileDTO.Name;
-                    lstSql.Add($"INSERT INTO T4_File(Path, Name) VALUES('{Path}', '{Name}');");
+                    lstSql.Add($"INSERT INTO T4_File(Path, Name) VALUES('{path}', '{Name}');");
                 }
                 { // 2. INSERT - Element 정보 
                     List<ElementDTO> elements = rvtFileDTO.lstElementDTO
@@ -147,7 +125,7 @@ namespace Revit_glTF_Exporter
                         BBoxMaxZ = pt == null ? "NULL" : $"'{pt.Z.ToString()}'";
 
                         lstSql.Add($"INSERT INTO T5_Element (FileDbId, ElementId, UniqueId, BicDbId, Name, bboxMinX, bboxMinY, bboxMinZ, bboxMaxX, bboxMaxY, bboxMaxZ) " +
-                        $"VALUES ((SELECT Id FROM T4_File WHERE Path = '{Path}'), {ElementId}, '{UniqueId}', " +
+                        $"VALUES ((SELECT Id FROM T4_File WHERE Path = '{path}'), {ElementId}, '{UniqueId}', " +
                         $"(SELECT Id FROM T3_BuiltInCategory WHERE InternalName ='{CategoryInternalName}'), '{ElementName}', {BBoxMinX}, {BBoxMinY}, {BBoxMinZ}, {BBoxMaxX}, {BBoxMaxY}, {BBoxMaxZ});");
 
                         { // 3. INSERT - Parameter 정보 
@@ -161,7 +139,7 @@ namespace Revit_glTF_Exporter
                                 paramDTO = parametersDTO[i2];
                                 ParamInternalName = paramDTO.BuiltInParameter;
                                 ParamValue = paramDTO.Value.Replace("\'", "\'\'"); // Value에 작은따옴표 포함되는 경우 있음 
-                                lstSql.Add($"INSERT INTO T6_Parameter (ElementDbId, BipDbId, Value) SELECT elem.Id, param.Id, '{ParamValue}' FROM T5_Element AS elem CROSS JOIN T2_BuiltInParameter AS param WHERE elem.FileDbId = (SELECT Id FROM T4_File WHERE Path = '{Path}') AND elem.ElementId = {iElementId} AND param.InternalName = '{ParamInternalName}';");
+                                lstSql.Add($"INSERT INTO T6_Parameter (ElementDbId, BipDbId, Value) SELECT elem.Id, param.Id, '{ParamValue}' FROM T5_Element AS elem CROSS JOIN T2_BuiltInParameter AS param WHERE elem.FileDbId = (SELECT Id FROM T4_File WHERE Path = '{path}') AND elem.ElementId = {iElementId} AND param.InternalName = '{ParamInternalName}';");
                             }
                         } // Parameter 
                     }
@@ -172,10 +150,10 @@ namespace Revit_glTF_Exporter
                 if (MySettings.Values.bExportModelDataToSQL)
                 { // sql 쿼리문 파일 저장 
                     int len = lstSql.Count;
-                    string fileNameWithoutExt = System.IO.Path.GetFileNameWithoutExtension(Path);
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(path);
                     string fileName = MySettings.Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} {fileNameWithoutExt}" : fileNameWithoutExt;
                     fileName += ".sql";
-                    string sql_path = $@"{MySettings.OutputDir}\{fileName}";
+                    string sql_path = Path.GetFullPath($@"{MySettings.OutputDir}\{fileName}");
                     File.WriteAllLines(sql_path, lstSql);
                     Log.d($"\"{sql_path}\" 저장");
                 }
@@ -190,7 +168,7 @@ namespace Revit_glTF_Exporter
                 try
                 {
                     sql = string.Join(Environment.NewLine, lstSql);
-                    using (var conn = new SqliteConnection(MySettings.ConnectionString))
+                    using (var conn = new SqliteConnection(SqliteHelper.ConnectionString))
                     {
                         conn.Open();
                         using (SqliteCommand command = new SqliteCommand(sql, conn))
@@ -204,10 +182,9 @@ namespace Revit_glTF_Exporter
                     Log.d(ex);
                 }
             }
+        } // CommitWithSQL(RvtFileDTO rvtFileDTO) 
 
-        }
-
-        public static void Export(string jsonPath, RvtFileDTO dto)
+        public static void ToJson(string jsonPath, RvtFileDTO dto)
         {
             { // json 저장 - RvtFileDTO 저장 
                 var options = new JsonSerializerOptions
@@ -224,7 +201,7 @@ namespace Revit_glTF_Exporter
         }
 
 
-        public static bool dbfile(string db_path, Document doc) // db_path 파일(sqlite)이 없으면 파일생성, 테이블생성, 열거형데이터삽입 
+        public static bool CreateIfNotExists(string db_path, Document doc) // db_path 파일(sqlite)이 없으면 파일생성, 테이블생성, 열거형데이터삽입 
         {
             bool bRes = false;
             try
@@ -257,7 +234,7 @@ namespace Revit_glTF_Exporter
                         sql = $@"{create_table_sql}{Environment.NewLine}{Environment.NewLine}{insert_enum_sql}";
                         try
                         { // 테이블생성, 열거형데이터삽입 쿼리 실행 
-                            using (var conn = new SqliteConnection(MySettings.ConnectionString))
+                            using (var conn = new SqliteConnection(SqliteHelper.ConnectionString))
                             {
                                 conn.Open(); // db 파일 생성 
                                 using (SqliteCommand command = new SqliteCommand(sql, conn))
@@ -306,14 +283,14 @@ namespace Revit_glTF_Exporter
                     string Name;
                     int iEnum;
                     int iTotal = Enum.GetValues(typeof(Autodesk.Revit.DB.StorageType)).Length;
-                    List<StorageType> DisplayNameMissing = new List<StorageType>();
-                    foreach (StorageType enumval in Enum.GetValues(typeof(StorageType)))
+                    var DisplayNameMissing = new List<Autodesk.Revit.DB.StorageType>();
+                    foreach (Autodesk.Revit.DB.StorageType enumval in Enum.GetValues(typeof(Autodesk.Revit.DB.StorageType)))
                     {
                         try
                         {
                             iEnum = (int)enumval;                                                                // 1 
                             Name = enumval.ToString();                                                           // "Integer" 
-                            line = $"{MySettings.Values.Space}INSERT INTO {T1_Table} (Value, Name) VALUES ({iEnum}, '{Name}');";   // ex) "INSERT INTO T1_StorageType (Value, Name) VALUES (1, 'Integer');"
+                            line = $"{SqliteHelper.Space}INSERT INTO {T1_Table} (Value, Name) VALUES ({iEnum}, '{Name}');";   // ex) "INSERT INTO T1_StorageType (Value, Name) VALUES (1, 'Integer');"
                             lines.Add(line);
                             Log.d(line);
                         }
@@ -368,7 +345,7 @@ namespace Revit_glTF_Exporter
                             {
                                 DisplayNameMissing.Add(enumval);
                                 DisplayName = null;
-                                DisplayNameSql = MySettings.Values.SQL_NULL;
+                                DisplayNameSql = SqliteHelper.SQL_NULL;
                                 string msg = $"신경쓸필요없는 예외 - LabelUtils.GetLabelFor(enumval) 함수는 DisplayName 이 없는 경우 예외 발생시킨다. DisplayName 이 없는 경우도 있음. {ex2.ToString()}";
                                 //Log.d(msg);
                             }
@@ -377,12 +354,12 @@ namespace Revit_glTF_Exporter
                             try
                             {
                                 iStorageType = (int)doc.get_TypeOfStorage(enumval);                   // 3   'None', 'Integer', 'Double', 'String', 'ElementId'   (DisplayName이 없는 열거형이름은 여기서도 예외발생) 
-                                line = $"{MySettings.Values.Space}INSERT INTO {T2_Table} (Value, InternalName, DisplayName, StDbId) SELECT {iEnum}, '{InternalName}', {DisplayNameSql}, st.Id FROM {T1_Table} st WHERE st.Value = '{iStorageType}';";
+                                line = $"{SqliteHelper.Space}INSERT INTO {T2_Table} (Value, InternalName, DisplayName, StDbId) SELECT {iEnum}, '{InternalName}', {DisplayNameSql}, st.Id FROM {T1_Table} st WHERE st.Value = '{iStorageType}';";
                             }
                             catch (Exception ex3)
                             {
                                 StorageTypeMissing.Add(enumval);
-                                line = $"{MySettings.Values.Space}INSERT INTO {T2_Table} (Value, InternalName, DisplayName, StDbId) SELECT {iEnum}, '{InternalName}', {DisplayNameSql}, NULL;";
+                                line = $"{SqliteHelper.Space}INSERT INTO {T2_Table} (Value, InternalName, DisplayName, StDbId) SELECT {iEnum}, '{InternalName}', {DisplayNameSql}, NULL;";
                                 string msg = $"신경쓸필요없는 예외 - doc.get_TypeOfStorage(enumval) 함수는 StorageType 이 없는 경우 예외 발생시킨다. StorageType 이 없는 경우도 있음. {ex3.ToString()}";
                                 //Log.d(msg);
                             }
@@ -435,12 +412,12 @@ namespace Revit_glTF_Exporter
                             {
                                 DisplayNameMissing.Add(enumval);
                                 DisplayName = null;
-                                DisplayNameSql = MySettings.Values.SQL_NULL;
+                                DisplayNameSql = SqliteHelper.SQL_NULL;
                                 string msg = $"신경쓸필요없는 예외 - LabelUtils.GetLabelFor(enumval) 함수는 DisplayName 이 없는 경우 예외 발생시킨다. DisplayName 이 없는 경우도 있음. {ex2.ToString()}";
                                 //Log.d(msg);
                             }
 
-                            line = $"{MySettings.Values.Space}INSERT INTO {T3_Table} (Value, InternalName, DisplayName) VALUES({iEnum}, '{InternalName}', {DisplayNameSql});";
+                            line = $"{SqliteHelper.Space}INSERT INTO {T3_Table} (Value, InternalName, DisplayName) VALUES({iEnum}, '{InternalName}', {DisplayNameSql});";
                             lines.Add(line);
                             Log.d(line);
                         }
@@ -467,12 +444,7 @@ namespace Revit_glTF_Exporter
 
 
 
-
-        // 열거형 타입들 열거형 값들 JSON 파일에 저장 
-        //   Autodesk.Revit.DB.StorageType 
-        //   Autodesk.Revit.DB.BuiltInParameter 
-        //   Autodesk.Revit.DB.BuiltInCategory 
-        public static void EnumTypes_JSON(Document doc, string jsonPath)
+        public static EnumTypes ExtractEnumTypes(Document doc)
         {
             var enumTypes = new EnumTypes();
             try
@@ -481,9 +453,9 @@ namespace Revit_glTF_Exporter
                     string Name;
                     int iEnum;
                     int iTotal = Enum.GetValues(typeof(Autodesk.Revit.DB.StorageType)).Length;
-                    List<StorageType> DisplayNameMissing = new List<StorageType>();
+                    List<Autodesk.Revit.DB.StorageType> DisplayNameMissing = new List<Autodesk.Revit.DB.StorageType>();
                     StorageTypeDTO dto;
-                    foreach (StorageType enumval in Enum.GetValues(typeof(StorageType)))
+                    foreach (Autodesk.Revit.DB.StorageType enumval in Enum.GetValues(typeof(Autodesk.Revit.DB.StorageType)))
                     {
                         try
                         {
@@ -641,23 +613,32 @@ namespace Revit_glTF_Exporter
                     }
                 }
 
-                { // json 저장 
-                    var options = new JsonSerializerOptions
-                    {
-                        WriteIndented = true,
-                        Encoder = JavaScriptEncoder.Create(UnicodeRanges.BasicLatin, UnicodeRanges.HangulSyllables)
-                    };
-                    string json = System.Text.Json.JsonSerializer.Serialize<EnumTypes>(enumTypes, options);
-                    File.WriteAllText(jsonPath, json);
-                }
-
                 Log.d();
             }
             catch (Exception ex)
             {
                 Log.d("◆◆◆◆ 예외!!! ◆◆◆◆ " + ex);
             }
-        }
+            return enumTypes;
+        } // ExtractEnumTypes(Document doc) 
+
+        // 열거형 타입들 열거형 값들 JSON 파일에 저장 
+        //   Autodesk.Revit.DB.StorageType 
+        //   Autodesk.Revit.DB.BuiltInParameter 
+        //   Autodesk.Revit.DB.BuiltInCategory 
+        public static void EnumTypesToJSON(Document doc, string jsonPath)
+        {
+            var enumTypes = ExtractEnumTypes(doc);
+            { // json 저장 
+                var options = new JsonSerializerOptions
+                {
+                    WriteIndented = true,
+                    Encoder = JavaScriptEncoder.Create(UnicodeRanges.BasicLatin, UnicodeRanges.HangulSyllables)
+                };
+                string json = System.Text.Json.JsonSerializer.Serialize<EnumTypes>(enumTypes, options);
+                File.WriteAllText(jsonPath, json);
+            }
+        } // EnumTypesToJSON(Document doc, string jsonPath) 
 
 
 
@@ -674,7 +655,7 @@ namespace Revit_glTF_Exporter
                 {
                     try
                     {
-                        using (var conn = new SqliteConnection(MySettings.ConnectionString))
+                        using (var conn = new SqliteConnection(SqliteHelper.ConnectionString))
                         {
                             conn.Open();
                             using (var transaction = conn.BeginTransaction())

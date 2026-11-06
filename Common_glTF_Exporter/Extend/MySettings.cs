@@ -75,18 +75,14 @@ namespace Common_glTF_Exporter
             compression = CompressionEnum.None;
             units = UnitTypeId.Feet; // ConvertFeetToUnitTypeId() 에서 UnitTypeId.Feet 으로 설정된다 
             bShouldStopOnError = false;
-            Space = "    ";
-            SQL_NULL = "NULL";
 
             bOpenAndActiveDocument = false;
             bAppendRvtPath = true; // 추출한 rvt path 를 gltf/glb 파일에 포함 여부 
             bShouldPrependTimeStampToFilename = true; // true: "261028_163301 rac_basic_sample_project", false: "rac_basic_sample_project"
             bToMSSQL = true; // MSSQL 에 저장 여부 
             bToSqlite = true; // Sqlite 에 저장 여부 
-            bToDB = true; // Element의 Parameter 정보를 DB에 저장할지 여부, true: gltf/glb에 최소한의 식별값인 Element UniqueId만 저장, false: gltf/glb에 모든 parameter 저장 
             bExportModelDataToSQL = true; // INSERT 쿼리문 파일을 생성할지 여부. 
             bExportModelDataToJson = true; // 파라미터 속성들을 json 으로 출력할지 여부.  이 json 파일을 읽어서 sql 쿼리문 생성 또는 Entity Framework 에 사용할 목적. Revit 을 띄워 추출하는게 오래걸리니까 json 으로 한번만 추출해놓고 사용한다. 
-            dbFileNameWithoutExt = "RVT_DATA";
         }
 
         public MaterialsEnum materials { get; set; }
@@ -103,19 +99,13 @@ namespace Common_glTF_Exporter
         public bool bShouldStopOnError { get; set; }
 
         ///////////////////////////////////////////////////////////////////////////////////////
-        public string Space { get; set; }
-        public string SQL_NULL { get; set; }
-
-        ///////////////////////////////////////////////////////////////////////////////////////
         public bool bOpenAndActiveDocument { get; }
         public bool bAppendRvtPath { get; set; } // 추출한 rvt path 를 gltf/glb 파일에 포함 여부 
         public bool bShouldPrependTimeStampToFilename { get; set; } // true: "261028_163301 rac_basic_sample_project", false: "rac_basic_sample_project"
         public bool bToMSSQL { get; set; } // MSSQL 서버에 저장할지 여부 
         public bool bToSqlite { get; set; } // Sqlite 파일에 저장할지 여부 
-        public bool bToDB { get; set; } // Element의 Parameter 정보를 DB에 저장할지 여부, true: gltf/glb에 최소한의 식별값인 Element UniqueId만 저장, false: gltf/glb에 모든 parameter 저장 
         public bool bExportModelDataToSQL { get; set; } // INSERT 쿼리문 파일을 생성할지 여부. 
         public bool bExportModelDataToJson { get; set; } // 파라미터 속성들을 json 으로 출력할지 여부.  이 json 파일을 읽어서 sql 쿼리문 생성 또는 Entity Framework 에 사용할 목적. Revit 을 띄워 추출하는게 오래걸리니까 json 으로 한번만 추출해놓고 사용한다. 
-        public string dbFileNameWithoutExt { get; set; }
     }
 }
 
@@ -159,14 +149,10 @@ namespace Common_glTF_Exporter.Utils
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////
+        public static string WorkingDir { get; set; }
         public static string InputDir { get; set; }
         public static string OutputDir { get; set; }
-        public static string SqlDir { get; set; }
         public static string LogDir { get; set; }
-        public static string WorkingDir { get; set; }
-
-        public static string DbPath { get; set; }
-        public static string ConnectionString { get; set; }
 
         ///////////////////////////////////////////////////////////////////////////////////////
         private static Values _values = null;
@@ -188,13 +174,9 @@ namespace Common_glTF_Exporter.Utils
             var LocalAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             WorkingDir = Path.GetFullPath(Path.Combine(LocalAppData, _appName));
             InputDir = Path.GetFullPath(Path.Combine(WorkingDir, "Input"));
-            OutputDir = Path.GetFullPath(Path.Combine(WorkingDir, "Output"));
-            SqlDir = Path.GetFullPath(Path.Combine(WorkingDir, "Sql"));
+            OutputDir = Path.GetFullPath(Path.Combine(WorkingDir, "OutputDir"));
             LogDir = Path.GetFullPath(Path.Combine(WorkingDir, "Log"));
             _MySettingsPath = Path.GetFullPath(Path.Combine(WorkingDir, $"{nameof(MySettings)}.json"));
-            string FileName = Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} {Values.dbFileNameWithoutExt}" : Values.dbFileNameWithoutExt;
-            DbPath = Path.GetFullPath(Path.Combine(OutputDir, FileName + ".db"));
-            ConnectionString = $"Data Source = {DbPath}";
 
             // Ensure folder exists
             if (!Directory.Exists(WorkingDir))
@@ -203,8 +185,6 @@ namespace Common_glTF_Exporter.Utils
                 Directory.CreateDirectory(InputDir);
             if (!Directory.Exists(OutputDir))
                 Directory.CreateDirectory(OutputDir);
-            if (!Directory.Exists(SqlDir))
-                Directory.CreateDirectory(SqlDir);
             if (!Directory.Exists(LogDir))
                 Directory.CreateDirectory(LogDir);
 

@@ -33,12 +33,6 @@
     </PackageReference>
   </ItemGroup>
 
-  <ItemGroup>
-    <Reference Include="00Lib">
-      <HintPath>..\..\MySolution\00Lib\bin\Debug\net48\00Lib.dll</HintPath>
-    </Reference>
-  </ItemGroup>
-
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
     <Exec Command="if $(ConfigurationName) == Debug (&#xD;&#xA;    mkdir &quot;$(APPDATA)\Autodesk\ApplicationPlugins\$(ProjectName).bundle\Contents\2023\&quot;&#xD;&#xA;    mkdir &quot;$(APPDATA)\Autodesk\ApplicationPlugins\$(ProjectName).bundle\Contents\Resources\&quot;&#xD;&#xA;    copy &quot;$(ProjectDir)*.xml&quot; &quot;$(APPDATA)\Autodesk\ApplicationPlugins\$(ProjectName).bundle\&quot;&#xD;&#xA;    copy &quot;$(ProjectDir)$(OutputPath)*.dll&quot; &quot;$(APPDATA)\Autodesk\ApplicationPlugins\$(ProjectName).bundle\Contents\2023\&quot;&#xD;&#xA;    copy &quot;$(SolutionDir)$(ProjectName)\*.addin&quot; &quot;$(APPDATA)\Autodesk\ApplicationPlugins\$(ProjectName).bundle\Contents\2023\&quot;&#xD;&#xA;)&#xD;&#xA;If &quot;%25CI%25&quot;==&quot;true&quot; (&#xD;&#xA;    &quot;C:\Users\runneradmin\.nuget\packages\signtool\10.0.17763.132\tools\signtool.exe&quot; sign /f $(CERTIFICATE_LOCATION) /p $(CERTIFICATE_KEY) /t http://timestamp.digicert.com &quot;$(ProjectDir)$(OutputPath)$(ProjectDir).dll&quot;&#xD;&#xA;)" />
   </Target>

@@ -9,8 +9,7 @@ using glTF.Manipulator.GenericSchema;
 using glTF.Manipulator.Schema;
 using glTF.Manipulator.Utils;
 using RED;
-using Revit_glTF_Exporter;
-using Revit_glTF_Exporter.Models;
+using RvtExportUtil;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -86,12 +85,6 @@ namespace Common_glTF_Exporter.Core
         {
             TexturePaths = TextureLocation.GetPaths(); // OnMaterial() 
         }
-
-        //public GLTFExportContext(Document doc)
-        //{
-        //    currentDocument = doc;
-        //    currentView = doc.ActiveView;
-        //}
 
         public GLTFExportContext(Document doc, View view)
         {

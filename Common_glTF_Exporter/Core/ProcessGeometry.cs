@@ -35,7 +35,9 @@ namespace Common_glTF_Exporter.Core
 
             Extras extras = new Extras();
 
-            if (MySettings.Values.properties)///////////////////////////////////////////////////////////////////////
+            /////////////////////////////////////////////////////////////////////////////////////////////////
+            // Node.extras.parameters에 오직 UniqueId 하나만 저장한다 
+            if (MySettings.Values.properties)
             {
                 Dictionary<string, string> parameters;
                 { // Node - UniqueId 하나만 저장 
@@ -43,7 +45,8 @@ namespace Common_glTF_Exporter.Core
                     parameters["UniqueId"] = currentElement.UniqueId;
                     extras.parameters = parameters;
                 }
-            }/////////////////////////////////////////////////////////////////////////////////////////////////
+            }
+            /////////////////////////////////////////////////////////////////////////////////////////////////
 
             Node newNode = new Node()
             {
