@@ -50,7 +50,7 @@ namespace Common_glTF_Exporter.Export
                     gltfName = string.Concat(path, GLTF);
                     utf8WithoutBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
                     File.WriteAllText(gltfName, gltfJson, utf8WithoutBom);
-                    Log.d($"[{dirOutput}] \"{fileName}.{GLTF}\", \"{fileName}.{BIN}\" 저장");
+                    Log.d($"[{dirOutput}] \"{fileName}{GLTF}\", \"{fileName}{BIN}\" 저장");
                 }
                 catch (Exception ex)
                 {

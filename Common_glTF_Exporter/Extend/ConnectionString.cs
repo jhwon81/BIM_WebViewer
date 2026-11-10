@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json;
+﻿using Common_glTF_Exporter.Utils;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -33,7 +34,7 @@ namespace Revit_glTF_Exporter
         {
             string path = Assembly.GetExecutingAssembly().Location;
             string dir = Path.GetDirectoryName(path);
-            string configPath = Path.Combine(dir, "AppConfig.json");
+            string configPath = Path.Combine(MySettings.ExecuteDir, "Data", "ConnectionString.json");
 
             if (!File.Exists(configPath))
                 throw new FileNotFoundException("설정 파일을 찾을 수 없습니다.", configPath);

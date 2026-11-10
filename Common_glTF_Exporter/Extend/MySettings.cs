@@ -149,11 +149,12 @@ namespace Common_glTF_Exporter.Utils
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////
-        public static string WorkingDir { get; set; }
-        public static string InputDir { get; set; }
-        public static string OutputDir { get; set; }
-        public static string LogDir { get; set; }
-
+        public static string WorkingDir { get; }
+        public static string InputDir { get; }
+        public static string OutputDir { get; }
+        public static string LogDir { get; }
+        public static string ExecuteDir { get; }
+        public static string EnumTypes_JsonPath { get; }
         ///////////////////////////////////////////////////////////////////////////////////////
         private static Values _values = null;
         public static Values Values
@@ -177,6 +178,8 @@ namespace Common_glTF_Exporter.Utils
             OutputDir = Path.GetFullPath(Path.Combine(WorkingDir, "OutputDir"));
             LogDir = Path.GetFullPath(Path.Combine(WorkingDir, "Log"));
             _MySettingsPath = Path.GetFullPath(Path.Combine(WorkingDir, $"{nameof(MySettings)}.json"));
+            ExecuteDir = Path.GetFullPath(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
+            EnumTypes_JsonPath = Path.GetFullPath(Path.Combine(ExecuteDir, "Data", "EnumTypes.json"));
 
             // Ensure folder exists
             if (!Directory.Exists(WorkingDir))

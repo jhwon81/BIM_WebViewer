@@ -10,8 +10,8 @@
     using Common_glTF_Exporter.Utils;
     using EF_ToDB;
     using RED;
-    using Revit_glTF_Exporter.Models;
-    using RvtExportUtil;
+    using RevitDataExport.DTO;
+    using RevitDataExport;
     using System;
     using System.Collections.Generic;
     using System.Diagnostics;
@@ -31,10 +31,9 @@
             {
                 UIApplication uiapp = commandData.Application;
                 UIDocument uidoc = uiapp.ActiveUIDocument;
-                //Document doc2 = commandData.Application.ActiveUIDocument?.Document;
                 Application app = uiapp.Application;
 
-                {
+                { // Batch Export Context 클래스로 만들것 
                     swTotal.Start();
                     MySettings.Read(); // MySettings.json 파일에서 설정값 업데이트, 명령마다 설정 다르게 적용 가능. 
                     Log.d($"시작{Environment.NewLine}{MySettings.JsonString}");
@@ -58,27 +57,14 @@
                                     Log.d($"uidoc == null, [{path}] 파일 건너뜀.");
                                     continue;
                                 }
-
                                 doc = uidoc.Document;
                                 docPathName = doc.PathName;
                                 Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{doc.PathName}]");
-                                { // Enum 데이터들(StorageType, BuiltInParameter, BuiltInCategory)이 제대로 저장되어있지 않으면 추출하여 저장함
-                                    if (RvtToDB.IsExistEnumTableAndData() == false)
-                                    {
-                                        var enumTypes = SqliteHelper.ExtractEnumTypes(doc);
-                                        MssqlHelper.CommitDbEntities(enumTypes);
-                                    }
-                                    if (RvtToDB.IsExistEnumTableAndData() == false)
-                                    {
-
-                                    }
-                                }
                                 if (prevDoc != null && prevDocPathName != null)
                                 {
                                     bClose = prevDoc.Close(false);
                                     Log.d($"[[{prevDocPathName}] [bClose: {bClose}]");
                                 }
-
                                 if (CanExportActiveDocument(doc) == false)
                                 { // rfa 파일 제외 
                                     bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
@@ -93,27 +79,7 @@
                             { // 비활성 문서로 열기 
                                 doc = app.OpenDocumentFile(path);
                                 docPathName = doc.PathName;
-                                if (iFile == 0 && MySettings.Values.bToSqlite & MySettings.Values.bExportModelDataToJson) // 한번만 json 으로 추출 
-                                { // 열거형 타입들의 값들을 json 으로 추출 (json 에 저장하고 콘솔앱에서 sql 쿼리문 생성 쉽게하도록하기 위해) 
-                                    string fileNameWithoutExt = MySettings.Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} Revit_Enum" : "Revit_Enum";
-                                    string fileName = $"{fileNameWithoutExt}.json";
-                                    string jsonPath = Path.GetFullPath($@"{MySettings.OutputDir}\{fileName}");
-                                    SqliteHelper.EnumTypesToJSON(doc, jsonPath);
-                                    if (SqliteHelper.CreateIfNotExists(SqliteHelper.DbPath, doc) == false) // DB파일 없으면 생성, TABLE 생성 및 열거형 테이블 데이터 삽입 
-                                        throw new Exception("db_path 파일, CREATE_TABLE.sql 파일 둘다 없는경우 명령 수행 불가!!");
-                                }
                                 Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{docPathName}]");
-                                { // Enum 데이터들(StorageType, BuiltInParameter, BuiltInCategory)이 제대로 저장되어있지 않으면 추출하여 저장함
-                                    if (RvtToDB.IsExistEnumTableAndData() == false)
-                                    {
-                                        var enumTypes = SqliteHelper.ExtractEnumTypes(doc);
-                                        MssqlHelper.CommitDbEntities(enumTypes);
-                                    }
-                                    if (RvtToDB.IsExistEnumTableAndData() == false)
-                                    {
-
-                                    }
-                                }
                                 if (doc.IsFamilyDocument)
                                 { // rfa 파일 제외 
                                     bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
@@ -122,7 +88,7 @@
                                 }
                                 Export(doc);
                                 bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
-                                Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{docPathName}] [bClose: {bClose}]");
+                                Log.d($"[{iFile + 1}/{RvtFiles.Count}] [bClose: {bClose}] [{docPathName}]");
                             } // 비활성 문서 
                         }
                         catch (Exception e)
@@ -131,7 +97,7 @@
                         }
                     } // for 
                     Log.d($"Total Elapsed : {swTotal.Elapsed.ToString()}   RVT {RvtFiles.Count}개 추출완료");
-                }
+                } // 
                 return Result.Succeeded;
             }
             catch (Exception ex)

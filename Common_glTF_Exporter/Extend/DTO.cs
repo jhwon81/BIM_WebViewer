@@ -1,7 +1,12 @@
 using System.Collections.Generic;
 
-namespace Revit_glTF_Exporter.Models
+namespace RevitDataExport.DTO
 {
+
+
+    //////////////////////////////////////////////////////////////////////////////
+    // Revit 데이터 
+    // Document, Element, Parameter 추출 
     public class RvtFileDTO
     {
         public string Path { get; set; }
@@ -26,8 +31,6 @@ namespace Revit_glTF_Exporter.Models
         public string BuiltInParameter { get; set; } // Key값. Parameter.Definition => InternalDefinition.BuiltInParameter 값. 
     }
 
-
-
     public class Point3dDTO
     {
         public double X { get; set; }
@@ -35,9 +38,12 @@ namespace Revit_glTF_Exporter.Models
         public double Z { get; set; }
     }
 
+
+
     //////////////////////////////////////////////////////////////////////////////
     // 열거형 
-    public class EnumTypes
+    // StorageType, BuiltInParameter, BuiltInCategory 추출 
+    public class EnumTypesDTO
     {
         public List<StorageTypeDTO> lstStorageTypeDTO { get; set; } = new List<StorageTypeDTO>();
         public List<BuiltInParameterDTO> lstBuiltInParameterDTO { get; set; } = new List<BuiltInParameterDTO>();
