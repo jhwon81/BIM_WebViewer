@@ -37,6 +37,8 @@
                     swTotal.Start();
                     MySettings.Read(); // MySettings.json 파일에서 설정값 업데이트, 명령마다 설정 다르게 적용 가능. 
                     Log.d($"시작{Environment.NewLine}{MySettings.JsonString}");
+                    Log.d($"{Environment.NewLine}{MySettings.SettingString}");
+                    Log.Start(MySettings.LogDir);
                     List<string> RvtFiles = Directory.GetFiles(MySettings.InputDir).ToList();
                     string path, docPathName, prevDocPathName = null;
                     Document doc, prevDoc = null;
@@ -47,10 +49,12 @@
                         try
                         {
                             path = RvtFiles[iFile];
-                            Log.d("=======================================================================================================");
+                            Log.d("=================================================================================================================");
                             bExists = File.Exists(path);
                             if (MySettings.Values.bOpenAndActiveDocument)
                             { // 활성 문서로 열기 
+                                Stopwatch sw = new Stopwatch();
+                                sw.Start();
                                 uidoc = uiapp.OpenAndActivateDocument(path);
                                 if (uidoc == null)
                                 {
@@ -60,6 +64,7 @@
                                 doc = uidoc.Document;
                                 docPathName = doc.PathName;
                                 Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{doc.PathName}]");
+                                Log.d($"OpenAndActivateDocument() Elapsed : {sw.Elapsed.ToString()}");
                                 if (prevDoc != null && prevDocPathName != null)
                                 {
                                     bClose = prevDoc.Close(false);
@@ -77,9 +82,12 @@
                             } // 활성 문서 
                             else ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
                             { // 비활성 문서로 열기 
+                                Stopwatch sw = new Stopwatch();
+                                sw.Start();
                                 doc = app.OpenDocumentFile(path);
                                 docPathName = doc.PathName;
                                 Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{docPathName}]");
+                                Log.d($"OpenDocumentFile() Elapsed : {sw.Elapsed.ToString()}");
                                 if (doc.IsFamilyDocument)
                                 { // rfa 파일 제외 
                                     bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
@@ -97,6 +105,7 @@
                         }
                     } // for 
                     Log.d($"Total Elapsed : {swTotal.Elapsed.ToString()}   RVT {RvtFiles.Count}개 추출완료");
+                    Log.Stop();
                 } // 
                 return Result.Succeeded;
             }

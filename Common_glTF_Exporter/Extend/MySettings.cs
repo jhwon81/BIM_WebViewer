@@ -143,7 +143,8 @@ namespace Common_glTF_Exporter.Utils
                 {
                     _RvtPath = value;
                     string FileNameWithoutExt = Path.GetFileNameWithoutExtension(_RvtPath);
-                    _RvtFileNameWithoutExt = Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} {FileNameWithoutExt}" : FileNameWithoutExt;
+                    string sDateTime = DateTime.Now.ToString("yyMMdd_HHmmss_fff", Globals.ci);
+                    _RvtFileNameWithoutExt = Values.bShouldPrependTimeStampToFilename ? $"{sDateTime} {FileNameWithoutExt}" : FileNameWithoutExt;
                 }
             }
         }
@@ -169,16 +170,21 @@ namespace Common_glTF_Exporter.Utils
             }
         }
 
+
+        ///////////////////////////////////////////////////////////////////////////////////////
+        public static Document CurrentDocument { get; set; }
+
         static MySettings()
         {
+            ExecuteDir = Path.GetFullPath(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
             _appName = Path.GetFileNameWithoutExtension(Assembly.GetExecutingAssembly().Location); // dll 파일 이름을 appName 으로 사용하자 
             var LocalAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             WorkingDir = Path.GetFullPath(Path.Combine(LocalAppData, _appName));
             InputDir = Path.GetFullPath(Path.Combine(WorkingDir, "Input"));
             OutputDir = Path.GetFullPath(Path.Combine(WorkingDir, "OutputDir"));
+            //LogDir = Path.GetFullPath(Path.Combine(ExecuteDir, "Log"));
             LogDir = Path.GetFullPath(Path.Combine(WorkingDir, "Log"));
             _MySettingsPath = Path.GetFullPath(Path.Combine(WorkingDir, $"{nameof(MySettings)}.json"));
-            ExecuteDir = Path.GetFullPath(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
             EnumTypes_JsonPath = Path.GetFullPath(Path.Combine(ExecuteDir, "Data", "EnumTypes.json"));
 
             // Ensure folder exists
@@ -201,6 +207,17 @@ namespace Common_glTF_Exporter.Utils
             {
                 Read();
             }
+            { // 
+                _SettingString = string.Empty;
+                _SettingString += $"{"  _appName:",-24}{_appName}{Environment.NewLine}";
+                _SettingString += $"{"  _MySettingsPath:",-24}{_MySettingsPath}{Environment.NewLine}";
+                _SettingString += $"{"  EnumTypes_JsonPath:",-24}{EnumTypes_JsonPath}{Environment.NewLine}";
+                _SettingString += $"{"  WorkingDir:",-24}{WorkingDir}{Environment.NewLine}";
+                _SettingString += $"{"  InputDir:",-24}{InputDir}{Environment.NewLine}";
+                _SettingString += $"{"  OutputDir:",-24}{OutputDir}{Environment.NewLine}";
+                _SettingString += $"{"  ExecuteDir:",-24}{ExecuteDir}{Environment.NewLine}";
+                _SettingString += $"{"  LogDir:",-24}{LogDir}{Environment.NewLine}";
+            }
         }
 
 
@@ -208,7 +225,9 @@ namespace Common_glTF_Exporter.Utils
         private static string _JsonString;
         public static string JsonString => _JsonString;  // 옵션값들을 json 문자열로 Log하기 위해 저장한다 
         //////////////////////////////////////////////////////////////////////////////////////////////////////
-
+        private static string _SettingString = null;
+        public static string SettingString => _SettingString;
+        //////////////////////////////////////////////////////////////////////////////////////////////////////
 
         public static void Read()
         {

@@ -1,26 +1,25 @@
 ﻿
 using Autodesk.Revit.DB;
 using Common_glTF_Exporter;
-using Common_glTF_Exporter.Core;
 using Common_glTF_Exporter.Utils;
 using EF_ToDB;
 using Microsoft.Data.Sqlite;
-using Newtonsoft.Json.Linq;
 using RED;
 using Revit_glTF_Exporter;
 using RevitDataExport.DTO;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.Entity;
+using System.Data.SqlClient;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Unicode;
 using System.Threading.Tasks;
-using System.Windows.Controls;
 
 namespace RevitDataExport
 {
@@ -38,7 +37,6 @@ namespace RevitDataExport
     // 속성정보 저장 (형상정보는 나중에 추가하자) 
     public interface IRevitModelExporter
     {
-        void Export(EnumTypesDTO dto);
         void Export(RvtFileDTO dto);
     }
 
@@ -69,13 +67,13 @@ namespace RevitDataExport
     {
         public void EnsureDatabaseReady()
         {
-
-        }
-        public void Export(EnumTypesDTO dto)
-        {
+            if (SqliteHelper.CreateDatabaseAndTablesAndSeedIfNotExist(SqliteHelper.DbPath))
+            {
+            }
         }
         public void Export(RvtFileDTO dto)
         {
+            SqliteHelper.CommitWithSQL(dto);
         }
     }
 
@@ -83,18 +81,28 @@ namespace RevitDataExport
     {
         public void EnsureDatabaseReady()
         {
+            Stopwatch sw = new Stopwatch();
+            sw.Start();
             if (MssqlHelper.IsExistEnumTableAndData() == false)
             { // 테이블은 모두 생성된걸로 가정하고 Enum 데이터들만 채워준다    테이블이 없는경우 EF6 Migration을 수행해야한다 
                 MssqlHelper.ToDB(ExportContextDTO.enumTypesDTO);
             }
-        }
-        public void Export(EnumTypesDTO dto)
-        {
-            MssqlHelper.ToDB(dto);
+            Log.d($"EnsureDatabaseReady() Elapsed : {sw.Elapsed.ToString()}");
         }
         public void Export(RvtFileDTO dto)
         {
-            MssqlHelper.ToDB(dto);
+            Stopwatch sw = new Stopwatch();
+            sw.Start();
+            bool bToDB_bulk = true;
+            if (bToDB_bulk)
+            {
+                MssqlHelper.ToDB_bulk(dto);
+            }
+            else
+            {
+                MssqlHelper.ToDB(dto);
+            }
+            Log.d($"Export(RvtFileDTO) Elapsed : {sw.Elapsed.ToString()}");
         }
     }
 
@@ -105,7 +113,22 @@ namespace RevitDataExport
     // MSSQL - Entity Framework 6.52 사용하여 저장 
     public static class MssqlHelper
     {
-        // 딕셔너리를 인덱스처럼 사용 
+        static string _ConnectionString = null;
+        static string ConnectionString
+        {
+            get
+            {
+                if (_ConnectionString == null)
+                {
+                    string JsonPath = Path.GetFullPath(Path.Combine(MySettings.ExecuteDir, "Data", "ConnectionString.json"));
+                    Dictionary<string, string> dict = JsonHelper.GetConnectionString(JsonPath);
+                    _ConnectionString = dict["ConnectionString"];
+                }
+                return _ConnectionString;
+            }
+        }
+
+        // 딕셔너리를 디비인덱스처럼 사용 
         // 
         static Dictionary<string, int> dictStorageType { get; set; }            // StorageType.Name, StorageTypeDbId 
         static Dictionary<string, int> dictBip { get; set; }                    // BuiltInParameter.InternalName, BuiltInParameterDbId 
@@ -115,14 +138,12 @@ namespace RevitDataExport
 
         static MssqlHelper()
         {
-
         }
 
         public static bool IsExistEnumTableAndData()
         {
             bool bRes = false;
             int cntSt, cntBip, cntBic;
-            string ConnectionString = DatabaseConfigManager.Config.ConnectionString;
             using (var ctx = new RevitDbContext(ConnectionString))
             { // 2. Enum 테이블 존재와 데이터가 제대로 있는지 확인 - StorageType(5개), BuiltInParameter(3454개), BuiltInCategory(1189) 
                 cntSt = ctx.StorageTypes.Count();
@@ -136,7 +157,6 @@ namespace RevitDataExport
 
         public static void ToDB(EnumTypesDTO enumTypes)
         {
-            string ConnectionString = DatabaseConfigManager.Config.ConnectionString;
             int iSaveChanges;
             using (var ctx = new RevitDbContext(ConnectionString))
             {
@@ -159,8 +179,8 @@ namespace RevitDataExport
                         var res = dbSet.AddRange(lstStorageType);
                         iSaveChanges = ctx.SaveChanges();
                         dictStorageType = ctx.StorageTypes.ToDictionary(x => x.Name, x => x.Id); // StorageType: Name -> Id 
+                        Log.d($"StorageType: {lst.Count}개 저장완료.");
                     }
-                    Log.d("StorageType");
 
                     { // 2. Enum - BuiltInParameterDefinition 
                         List<BuiltInParameterDTO> lst = enumTypes.lstBuiltInParameterDTO;
@@ -195,8 +215,8 @@ namespace RevitDataExport
                         var res = dbSet.AddRange(lstBip);
                         iSaveChanges = ctx.SaveChanges();
                         dictBip = ctx.BuiltInParameters.ToDictionary(x => x.InternalName, x => x.Id); // BuiltInParameter: InternalName -> Id 
+                        Log.d($"BuiltInParameter: {lst.Count}개 저장완료.");
                     }
-                    Log.d("BuiltInParameter");
 
                     { // 3. Enum - BuiltInCategoryDefinition 
                         List<BuiltInCategoryDTO> lst = enumTypes.lstBuiltInCategoryDTO;
@@ -223,8 +243,8 @@ namespace RevitDataExport
                         var res = dbSet.AddRange(lstBic);
                         iSaveChanges = ctx.SaveChanges();
                         dictBic = ctx.BuiltInCategories.ToDictionary(x => x.InternalName, x => x.Id); // BuiltInCategory: InternalName -> Id 
+                        Log.d($"BuiltInCategory: {lst.Count}개 저장완료.");
                     }
-                    Log.d("BuiltInCategory");
                 } // 1. Enum 
                 catch (Exception ex)
                 {
@@ -236,11 +256,32 @@ namespace RevitDataExport
 
         public static void ToDB(RvtFileDTO rvtFileDTO)
         {
-            string ConnectionString = DatabaseConfigManager.Config.ConnectionString;
             int iSaveChanges;
             string rvtPath;
             using (var ctx = new RevitDbContext(ConnectionString))
             {
+                {
+                    bool bHasChanges = ctx.ChangeTracker.HasChanges();
+                    bool bProxyCreationEnabled = ctx.Configuration.ProxyCreationEnabled;
+                    bool bLazyLoadingEnabled = ctx.Configuration.LazyLoadingEnabled;
+                    bool bValidateOnSaveEnabled = ctx.Configuration.ValidateOnSaveEnabled;
+                    bool bAutoDetectChangesEnabled = ctx.Configuration.AutoDetectChangesEnabled;
+                    bool bEnsureTransactionsForFunctionsAndCommands = ctx.Configuration.EnsureTransactionsForFunctionsAndCommands;
+                    bool bDisableFilterOverProjectionSimplificationForCustomFunctions = ctx.Configuration.DisableFilterOverProjectionSimplificationForCustomFunctions;
+                    bool bUseDatabaseNullSemantics = ctx.Configuration.UseDatabaseNullSemantics;
+                    string ConnectionConnectionString = ctx.Database.Connection.ConnectionString;
+                    Log.d($"bHasChanges: {bHasChanges}");
+                    Log.d($"bProxyCreationEnabled: {bProxyCreationEnabled}");
+                    Log.d($"bLazyLoadingEnabled: {bLazyLoadingEnabled}");
+                    Log.d($"bValidateOnSaveEnabled: {bValidateOnSaveEnabled}");
+                    Log.d($"bAutoDetectChangesEnabled: {bAutoDetectChangesEnabled}");
+                    Log.d($"bEnsureTransactionsForFunctionsAndCommands: {bEnsureTransactionsForFunctionsAndCommands}");
+                    Log.d($"bDisableFilterOverProjectionSimplificationForCustomFunctions: {bDisableFilterOverProjectionSimplificationForCustomFunctions}");
+                    Log.d($"bUseDatabaseNullSemantics: {bUseDatabaseNullSemantics}");
+                    Log.d($"ConnectionConnectionString: {ConnectionConnectionString}");
+                    ctx.Configuration.AutoDetectChangesEnabled = false;
+                    Log.d($"ctx.Configuration.AutoDetectChangesEnabled: {ctx.Configuration.AutoDetectChangesEnabled}");
+                }
                 { // 4. File 
                     RvtFile rvtFile = new RvtFile(), rvtFile2;
                     rvtPath = rvtFile.Path = rvtFileDTO.Path;
@@ -248,8 +289,8 @@ namespace RevitDataExport
                     rvtFile2 = ctx.Files.Add(rvtFile);
                     iSaveChanges = ctx.SaveChanges(); // 아래 코드에서 FileDbId를 조회하므로 파일정보를 먼저 DB에 저장헤야함 
                     dictFile = ctx.Files.ToDictionary(x => x.Path, x => x.Id);
+                    Log.d($"File: 1개 저장완료.");
                 }
-                Log.d("File");
 
                 { // 5. Element 
                     List<ElementDTO> lstElement = rvtFileDTO.lstElementDTO;
@@ -288,14 +329,14 @@ namespace RevitDataExport
                     {
                         var res = ctx.Elements.AddRange(lstRvtElements);
                         iSaveChanges = ctx.SaveChanges(); // 아래 코드에서 ElementDbId를 조회하므로 Element정보를 먼저 DB에 저장헤야함 
-                        dictElement = ctx.Elements.GroupBy(x => x.FileDbId).ToDictionary(g => g.Key, g => g.ToDictionary(x => x.ElementId, x => x.Id)); // ElementDbId : FileDbId -> ElementId -> Id 
+                        //dictElement = ctx.Elements.GroupBy(x => x.FileDbId).ToDictionary(g => g.Key, g => g.ToDictionary(x => x.ElementId, x => x.Id)); // ElementDbId : FileDbId -> ElementId -> Id 
                     }
                     catch (Exception ex)
                     {
                         Log.d(ex);
                     }
+                    Log.d($"Element: {lstRvtElements.Count}개 저장완료.");
                 }
-                Log.d("Element");
 
                 { // 6. Parameter 
                     List<ElementDTO> lstElement = rvtFileDTO.lstElementDTO;
@@ -303,7 +344,7 @@ namespace RevitDataExport
                     List<ParameterDTO> lstParam;
                     ParameterDTO paramDTO;
                     ElementParameter rvtParam;
-                    int fileDbId;
+                    int fileDbId = dictFile[rvtPath];
                     List<ElementParameter> lstElementParameters = new List<ElementParameter>();
                     for (int i1 = 0; i1 < lstElement.Count; i1++)
                     {
@@ -315,7 +356,6 @@ namespace RevitDataExport
                             {
                                 paramDTO = lstParam[i2];
                                 rvtParam = new ElementParameter();
-                                fileDbId = dictFile[rvtPath];
                                 rvtParam.ElementDbId = dictElement[fileDbId][elemDTO.ElementId];
                                 rvtParam.BipDbId = dictBip[paramDTO.BuiltInParameter];
                                 rvtParam.Value = paramDTO.Value; // "1i7byBLIP1Te$B05SH8GaY"
@@ -336,10 +376,187 @@ namespace RevitDataExport
                     {
                         Log.d(ex);
                     }
+                    Log.d($"Parameter: {lstElementParameters.Count}개 저장완료.");
                 }
-                Log.d("Parameter");
             }
-        }
+        } // ToDB(RvtFileDTO) 
+
+        public static void ToDB_bulk(RvtFileDTO rvtFileDTO)
+        {
+            int iSaveChanges;
+            string rvtPath;
+            using (var ctx = new RevitDbContext(ConnectionString))
+            {
+                bool bLogDbContextConfig = false;
+                if (bLogDbContextConfig)
+                {
+                    bool bHasChanges = ctx.ChangeTracker.HasChanges();
+                    bool bProxyCreationEnabled = ctx.Configuration.ProxyCreationEnabled;
+                    bool bLazyLoadingEnabled = ctx.Configuration.LazyLoadingEnabled;
+                    bool bValidateOnSaveEnabled = ctx.Configuration.ValidateOnSaveEnabled;
+                    bool bAutoDetectChangesEnabled = ctx.Configuration.AutoDetectChangesEnabled;
+                    bool bEnsureTransactionsForFunctionsAndCommands = ctx.Configuration.EnsureTransactionsForFunctionsAndCommands;
+                    bool bDisableFilterOverProjectionSimplificationForCustomFunctions = ctx.Configuration.DisableFilterOverProjectionSimplificationForCustomFunctions;
+                    bool bUseDatabaseNullSemantics = ctx.Configuration.UseDatabaseNullSemantics;
+                    string ConnectionConnectionString = ctx.Database.Connection.ConnectionString;
+                    Log.d($"bHasChanges: {bHasChanges}");
+                    Log.d($"bProxyCreationEnabled: {bProxyCreationEnabled}");
+                    Log.d($"bLazyLoadingEnabled: {bLazyLoadingEnabled}");
+                    Log.d($"bValidateOnSaveEnabled: {bValidateOnSaveEnabled}");
+                    Log.d($"bAutoDetectChangesEnabled: {bAutoDetectChangesEnabled}");
+                    Log.d($"bEnsureTransactionsForFunctionsAndCommands: {bEnsureTransactionsForFunctionsAndCommands}");
+                    Log.d($"bDisableFilterOverProjectionSimplificationForCustomFunctions: {bDisableFilterOverProjectionSimplificationForCustomFunctions}");
+                    Log.d($"bUseDatabaseNullSemantics: {bUseDatabaseNullSemantics}");
+                    Log.d($"ConnectionConnectionString: {ConnectionConnectionString}");
+                    ctx.Configuration.AutoDetectChangesEnabled = false; // EF 엔티티 추적 끔   default: true 
+                    Log.d($"ctx.Configuration.AutoDetectChangesEnabled: {ctx.Configuration.AutoDetectChangesEnabled}");
+                }
+
+                { // 4. File 
+                    RvtFile rvtFile = new RvtFile(), rvtFile2;
+                    rvtPath = rvtFile.Path = rvtFileDTO.Path;
+                    rvtFile.Name = rvtFileDTO.Name;
+                    rvtFile2 = ctx.Files.Add(rvtFile);
+                    iSaveChanges = ctx.SaveChanges(); // 아래 코드에서 FileDbId를 조회하므로 파일정보를 먼저 DB에 저장헤야함 
+                    dictFile = ctx.Files.ToDictionary(x => x.Path, x => x.Id);
+                    Log.d($"File: 1개 저장완료.");
+                }
+
+                { // 5. Element 
+                    List<ElementDTO> lstElementDTO = rvtFileDTO.lstElementDTO;
+                    DataTable table = new DataTable();
+                    table.Columns.Add("FileDbId", typeof(int));
+                    table.Columns.Add("ElementId", typeof(int));
+                    table.Columns.Add("UniqueId", typeof(string));
+                    table.Columns.Add("BicDbId", typeof(int));
+                    table.Columns.Add("Name", typeof(string));
+                    table.Columns.Add("bboxMinX", typeof(double)).AllowDBNull = true;
+                    table.Columns.Add("bboxMinY", typeof(double)).AllowDBNull = true;
+                    table.Columns.Add("bboxMinZ", typeof(double)).AllowDBNull = true;
+                    table.Columns.Add("bboxMaxX", typeof(double)).AllowDBNull = true;
+                    table.Columns.Add("bboxMaxY", typeof(double)).AllowDBNull = true;
+                    table.Columns.Add("bboxMaxZ", typeof(double)).AllowDBNull = true;
+                    int fileDbId = dictFile[rvtFileDTO.Path];
+                    int bicDbId;
+                    DataRow row;
+                    ElementDTO dto;
+                    for (int i = 0; i < lstElementDTO.Count; i++)
+                    {
+                        dto = lstElementDTO[i];
+                        row = table.NewRow();
+                        try
+                        {
+                            bicDbId = dictBic[dto.CategoryName];
+                            row["FileDbId"] = fileDbId;
+                            row["ElementId"] = dto.ElementId;
+                            row["UniqueId"] = dto.UniqueId;
+                            row["BicDbId"] = bicDbId;
+                            row["Name"] = dto.Name;
+                            row["bboxMinX"] = dto.BBoxMinPt != null ? (object)dto.BBoxMinPt.X : DBNull.Value;
+                            row["bboxMinY"] = dto.BBoxMinPt != null ? (object)dto.BBoxMinPt.Y : DBNull.Value;
+                            row["bboxMinZ"] = dto.BBoxMinPt != null ? (object)dto.BBoxMinPt.Z : DBNull.Value;
+                            row["bboxMaxX"] = dto.BBoxMaxPt != null ? (object)dto.BBoxMaxPt.X : DBNull.Value;
+                            row["bboxMaxY"] = dto.BBoxMaxPt != null ? (object)dto.BBoxMaxPt.Y : DBNull.Value;
+                            row["bboxMaxZ"] = dto.BBoxMaxPt != null ? (object)dto.BBoxMaxPt.Z : DBNull.Value;
+                            table.Rows.Add(row);
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.d(ex);
+                        }
+                    }
+                    try
+                    {
+                        using (SqlBulkCopy bulkCopy = new SqlBulkCopy(ConnectionString))
+                        {
+                            bulkCopy.DestinationTableName = "dbo.T5_Element";
+                            bulkCopy.ColumnMappings.Add("FileDbId", "FileDbId");
+                            bulkCopy.ColumnMappings.Add("ElementId", "ElementId");
+                            bulkCopy.ColumnMappings.Add("UniqueId", "UniqueId");
+                            bulkCopy.ColumnMappings.Add("BicDbId", "BicDbId");
+                            bulkCopy.ColumnMappings.Add("Name", "Name");
+                            bulkCopy.ColumnMappings.Add("bboxMinX", "bboxMinX");
+                            bulkCopy.ColumnMappings.Add("bboxMinY", "bboxMinY");
+                            bulkCopy.ColumnMappings.Add("bboxMinZ", "bboxMinZ");
+                            bulkCopy.ColumnMappings.Add("bboxMaxX", "bboxMaxX");
+                            bulkCopy.ColumnMappings.Add("bboxMaxY", "bboxMaxY");
+                            bulkCopy.ColumnMappings.Add("bboxMaxZ", "bboxMaxZ");
+                            bulkCopy.BatchSize = 5000;
+                            bulkCopy.BulkCopyTimeout = 300;
+                            bulkCopy.WriteToServer(table);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.d(ex);
+                    }
+                    dictElement = ctx.Elements.GroupBy(x => x.FileDbId).ToDictionary(g => g.Key, g => g.ToDictionary(x => x.ElementId, x => x.Id));
+                    Log.d($"Element: {table.Rows.Count}개 저장완료.");
+                }
+
+                { // 6. Parameter 
+                    List<ElementDTO> lstElementDTO = rvtFileDTO.lstElementDTO;
+                    ElementDTO elemDTO;
+                    List<ParameterDTO> lstParamDTO;
+                    ParameterDTO paramDTO;
+                    DataTable table = new DataTable();
+                    table.Columns.Add("ElementDbId", typeof(int));
+                    table.Columns.Add("BipDbId", typeof(int));
+                    table.Columns.Add("Value", typeof(string));
+                    int fileDbId = dictFile[rvtPath];
+                    int ElementDbId = -1;
+                    int BipDbId = -1;
+                    string Value;
+                    for (int i1 = 0; i1 < lstElementDTO.Count; i1++)
+                    {
+                        elemDTO = lstElementDTO[i1];
+                        lstParamDTO = elemDTO.Parameters;
+                        for (int i2 = 0; i2 < lstParamDTO.Count; i2++)
+                        {
+                            paramDTO = lstParamDTO[i2];
+                            try
+                            {
+                                ElementDbId = dictElement[fileDbId][elemDTO.ElementId];
+                            }
+                            catch (Exception ex1)
+                            {
+                                Log.d(ex1);
+                                ElementDbId = -1; // 예외발생시 이전값이 유지되므로 -1을 강제 대입 
+                            }
+                            try
+                            {
+                                BipDbId = dictBip[paramDTO.BuiltInParameter];
+                            }
+                            catch (Exception ex1)
+                            {
+                                Log.d(ex1);
+                                BipDbId = -1; // 예외발생시 이전값이 유지되므로 -1을 강제 대입 
+                            }
+                            Value = paramDTO.Value;
+                            table.Rows.Add(ElementDbId, BipDbId, Value);
+                        }
+                    }
+                    try
+                    {
+                        using (SqlBulkCopy bulkCopy = new SqlBulkCopy(ConnectionString))
+                        {
+                            bulkCopy.DestinationTableName = "dbo.T6_Parameter";
+                            bulkCopy.ColumnMappings.Add("ElementDbId", "ElementDbId");
+                            bulkCopy.ColumnMappings.Add("BipDbId", "BipDbId");
+                            bulkCopy.ColumnMappings.Add("Value", "Value");
+                            bulkCopy.BatchSize = 5000;
+                            bulkCopy.BulkCopyTimeout = 300;
+                            bulkCopy.WriteToServer(table);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.d(ex);
+                    }
+                    Log.d($"Parameter: {table.Rows.Count}개 저장완료.");
+                }
+            }
+        } // ToDB_bulk(RvtFileDTO) 
     }
 
     // Sqlite - SQL 사용하여 저장 
@@ -359,10 +576,11 @@ namespace RevitDataExport
             Log.d();
             Space = "    ";
             SQL_NULL = "NULL";
-            SqlDir = Path.GetFullPath(Path.Combine(MySettings.WorkingDir, "Sql"));
+            SqlDir = Path.GetFullPath(Path.Combine(MySettings.ExecuteDir, "Data"));
             dbFileNameWithoutExt = "RVT_DATA";
             bShouldPrependTimeStampToFilename = MySettings.Values.bShouldPrependTimeStampToFilename;
-            string FileName = bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} {dbFileNameWithoutExt}" : dbFileNameWithoutExt;
+            string sDateTime = DateTime.Now.ToString("yyMMdd_HHmmss_fff", Globals.ci);
+            string FileName = bShouldPrependTimeStampToFilename ? $"{sDateTime} {dbFileNameWithoutExt}" : dbFileNameWithoutExt;
             DbPath = Path.GetFullPath(Path.Combine(MySettings.OutputDir, FileName + ".db"));
             ConnectionString = $"Data Source = {DbPath}";
             if (!Directory.Exists(SqlDir))
@@ -450,7 +668,8 @@ namespace RevitDataExport
                 { // sql 쿼리문 파일 저장 
                     int len = lstSql.Count;
                     string fileNameWithoutExt = Path.GetFileNameWithoutExtension(path);
-                    string fileName = MySettings.Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} {fileNameWithoutExt}" : fileNameWithoutExt;
+                    string sDateTime = DateTime.Now.ToString("yyMMdd_HHmmss_fff", Globals.ci);
+                    string fileName = MySettings.Values.bShouldPrependTimeStampToFilename ? $"{sDateTime} {fileNameWithoutExt}" : fileNameWithoutExt;
                     fileName += ".sql";
                     string sql_path = Path.GetFullPath($@"{MySettings.OutputDir}\{fileName}");
                     File.WriteAllLines(sql_path, lstSql);
@@ -467,7 +686,7 @@ namespace RevitDataExport
                 try
                 {
                     sql = string.Join(Environment.NewLine, lstSql);
-                    using (var conn = new SqliteConnection(SqliteHelper.ConnectionString))
+                    using (var conn = new SqliteConnection(ConnectionString))
                     {
                         conn.Open();
                         using (SqliteCommand command = new SqliteCommand(sql, conn))
@@ -484,7 +703,70 @@ namespace RevitDataExport
         } // CommitWithSQL(RvtFileDTO rvtFileDTO) 
 
 
-        public static bool CreateAndSeedIfNotExist(string db_path, Document doc) // db_path 파일(sqlite)이 없으면 파일생성, 테이블생성, 열거형데이터삽입 
+        public static bool CreateDatabaseAndTablesAndSeedIfNotExist(string db_path) // db_path 파일(sqlite)이 없으면 파일생성, 테이블생성, 열거형데이터삽입 
+        {
+            bool bRes = false;
+            try
+            {
+                if (File.Exists(SqliteHelper.DbPath))
+                {
+                    bRes = true;
+                }
+                else
+                {
+                    if (File.Exists(create_table_sql_path))
+                    {
+                        string sql, create_table_sql, insert_enum_sql;
+                        { // 1. CREATE_TABLE.sql 쿼리 문자열 얻기 
+                            create_table_sql = File.ReadAllText(create_table_sql_path);
+                        }
+
+                        { // 2. INSERT.sql 쿼리 문자열 얻기 
+                            if (File.Exists(insert_enum_sql_path))
+                            {
+                                insert_enum_sql = File.ReadAllText(insert_enum_sql_path);
+                            }
+                            else
+                            { // INSERT.sql 파일이 없으면 생성한다 
+                                insert_enum_sql = EnumTypes_INSERT_Sql(ExportContextDTO.enumTypesDTO); // Revit api code 로 열거형 타입들의 정보를 저장 
+                                File.WriteAllText(insert_enum_sql_path, insert_enum_sql);
+                            }
+                        }
+
+                        sql = $@"{create_table_sql}{Environment.NewLine}{Environment.NewLine}{insert_enum_sql}";
+                        try
+                        { // 테이블생성, 열거형데이터삽입 쿼리 실행 
+                            using (var conn = new SqliteConnection(ConnectionString))
+                            {
+                                conn.Open(); // db 파일 생성 
+                                using (SqliteCommand command = new SqliteCommand(sql, conn))
+                                {
+                                    command.ExecuteNonQuery();
+                                }
+                                Log.d("테이블생성, 열거형데이터삽입 쿼리 실행");
+                            }
+                            bRes = true; // CREATE_TABLE.sql, INSERT.sql 파일 모두 존재하고 쿼리문 가져오기 성공  
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.d(ex);
+                        }
+                    }
+                    else
+                    { // CREATE_TABLE.sql 파일이 없으면 db 파일 생성 불가 
+                        throw new Exception($"\"{create_table_sql_path}\" 파일 없음");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.d(ex);
+            }
+            return bRes;
+        } // 
+
+
+        public static bool CreateDatabaseAndTablesAndSeedIfNotExist(string db_path, Document doc) // db_path 파일(sqlite)이 없으면 파일생성, 테이블생성, 열거형데이터삽입 
         {
             bool bRes = false;
             try
@@ -545,6 +827,123 @@ namespace RevitDataExport
             }
             return bRes;
         } // 
+
+
+
+
+
+        // 열거형 타입들 열거형 값들 INSERT 쿼리 생성하여 반환 
+        //   Autodesk.Revit.DB.StorageType 
+        //   Autodesk.Revit.DB.BuiltInParameter 
+        //   Autodesk.Revit.DB.BuiltInCategory 
+        public static string EnumTypes_INSERT_Sql(EnumTypesDTO enumTypesDTO)
+        {
+            string sql = string.Empty;
+            try
+            {
+                string T1_Table = "T1_StorageType";
+                string T2_Table = "T2_BuiltInParameter";
+                string T3_Table = "T3_BuiltInCategory";
+                List<string> SqlLines = new List<string>();
+
+                { // StorageType 열거형 테이블 INSERT 쿼리 생성 
+                    List<string> lines = new List<string>();
+                    string line;
+                    string Name;
+                    int? iEnum;
+                    //int iTotal = Enum.GetValues(typeof(Autodesk.Revit.DB.StorageType)).Length;
+                    //var DisplayNameMissing = new List<Autodesk.Revit.DB.StorageType>();
+                    var lst = enumTypesDTO.lstStorageTypeDTO;
+                    StorageTypeDTO dto;
+                    Autodesk.Revit.DB.StorageType st;
+                    for (int i = 0; i < lst.Count; i++)
+                    {
+                        dto = lst[i];
+                        st = (Autodesk.Revit.DB.StorageType)dto.Value;
+                        iEnum = dto.Value;
+                        Name = dto.Name;
+                        line = $"{SqliteHelper.Space}INSERT INTO {T1_Table} (Value, Name) VALUES ({iEnum}, '{Name}');";   // ex) "INSERT INTO T1_StorageType (Value, Name) VALUES (1, 'Integer');"
+                        lines.Add(line);
+                        Log.d(line);
+                    }
+                    SqlLines.AddRange(lines);
+                } // StorageType 
+
+                { // BuiltInParameter 열거형 테이블 INSERT 쿼리 생성 - 열겨형키값 총 3494개, DisplayName 이 없는 열거형 키 12개, enum alias 중복값 40개  누락개수 52개이므로  3494 - 52 = 3442가 된다. DB에 정상등록 3442 개이므로 DB에 정상등록됨. 
+                    // DisplayName이 있는 열거형 타입은 InternalName, DisplayName 으로 구분한다 
+                    // DiaplayName이 없는 열거형이름은 doc.get_TypeOfStorage()에서도 예외발생. 존재하지 않는 열거형인것같은데 Enum.GetValues(typeof(BuiltInParameter))에서는 왜 존재하는걸로 나오냐.. 
+                    // 열거형에 DisplayName이 없으면 StorageType도 없음.  이걸 db에 넣어야하나 말아야하나.. 
+                    List<string> lines = new List<string>();
+                    string line;
+                    int? iEnum;
+                    string InternalName;
+                    int? iStorageType;
+                    string DisplayName, DisplayNameSql;
+                    int iTotal = Enum.GetValues(typeof(BuiltInParameter)).Length;
+                    var lst = enumTypesDTO.lstBuiltInParameterDTO;
+                    BuiltInParameterDTO dto;
+                    BuiltInParameter bip;
+                    for (int i = 0; i < lst.Count; i++)
+                    {
+                        try
+                        {
+                            dto = lst[i];
+                            bip = (BuiltInParameter)dto.Value;
+                            iEnum = (int)dto.Value;                 // 1. Enum 
+                            InternalName = dto.InternalName;        // 2. InternalName 
+                            DisplayName = dto.DisplayName;          // 3. DisplayName 
+                            DisplayNameSql = $"'{DisplayName}'" ?? SqliteHelper.SQL_NULL;
+                            iStorageType = dto.StorageType.Value;   // 4. StorageType 
+                            line = $"{Space}INSERT INTO {T2_Table} (Value, InternalName, DisplayName, StDbId) SELECT {iEnum}, '{InternalName}', {DisplayNameSql}, st.Id FROM {T1_Table} st WHERE st.Value = '{iStorageType}';";
+                            lines.Add(line);
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.d(ex);
+                        }
+                    }
+                    SqlLines.AddRange(lines);
+                }
+
+                { // BuiltInCategory 열거형 테이블 INSERT 쿼리 생성 - 열겨형키값 총 3482개, DisplayName 이 없는 열거형 키 12개, enum alias 중복값 ??개 
+                    // DisplayName이 있는 열거형 타입은 InternalName, DisplayName 으로 구분한다 
+                    List<string> lines = new List<string>();
+                    string line;
+                    int iEnum;
+                    string InternalName;
+                    string DisplayName, DisplayNameSql;
+                    int iTotal = Enum.GetValues(typeof(BuiltInCategory)).Length;
+                    List<BuiltInCategory> DisplayNameMissing = new List<BuiltInCategory>();
+                    List<string> InternalNames = new List<string>(), duplicates = new List<string>();
+                    var lst = enumTypesDTO.lstBuiltInCategoryDTO;
+                    BuiltInCategoryDTO dto;
+                    BuiltInCategory bic;
+                    for (int i = 0; i < lst.Count; i++)
+                    {
+                        dto = lst[i];
+                        bic = (BuiltInCategory)dto.Value;
+                        iEnum = dto.Value;
+                        InternalName = dto.InternalName;
+                        DisplayName = dto.DisplayName;
+                        DisplayNameSql = $"'{DisplayName}'" ?? SqliteHelper.SQL_NULL;
+                        line = $"{Space}INSERT INTO {T3_Table} (Value, InternalName, DisplayName) VALUES({iEnum}, '{InternalName}', {DisplayNameSql});";
+                        lines.Add(line);
+                    }
+                    SqlLines.AddRange(lines);
+                }
+
+                // CREATE TABLE, INSERT 쿼리문 조합 
+                SqlLines.Insert(0, "BEGIN TRANSACTION;");
+                SqlLines.Add("COMMIT;");
+                sql = string.Join(Environment.NewLine, SqlLines);
+                Log.d();
+            }
+            catch (Exception ex)
+            {
+                Log.d("◆◆◆◆ 예외!!! ◆◆◆◆ " + ex);
+            }
+            return sql;
+        } // Enum_Types_INSERT_sql() 
 
 
 
@@ -820,6 +1219,24 @@ namespace RevitDataExport
             return dto;
         }
 
+        // ConnectionString.json 파일에서 ConnectionString 문자열 읽어오기 
+        public static Dictionary<string, string> GetConnectionString(string JsonPath)
+        {
+            var options = new JsonSerializerOptions
+            {
+                WriteIndented = true,
+                Encoder = JavaScriptEncoder.Create(
+                    UnicodeRanges.BasicLatin,
+                    UnicodeRanges.HangulSyllables,
+                    UnicodeRanges.HangulCompatibilityJamo
+                    )
+            };
+            options.Converters.Add(new JsonStringEnumConverter()); // 열거형 값을 문자열로 저장 
+            string json = File.ReadAllText(JsonPath);
+            Dictionary<string, string> dict = JsonSerializer.Deserialize<Dictionary<string, string>>(json, options);
+            return dict;
+        }
+
     } // class 
 
 
@@ -830,7 +1247,7 @@ namespace RevitDataExport
     // Revit Model 요소들 - Document, Element, Parameter  =>  DTO 변환 
     // 이 클래스는 Autodesk.Revit.DB 의존성 
     // RvtDTOExportContext 에서 사용 
-    public class ExportContextDTO
+    public class ExportContextDTO  // RvtExportContext 와 병합하는게 좋을듯   --------------------------------------------
     {
         //////////////////////////////////////////////////////
         // batch 작업중에 한번만 생성 
@@ -1029,7 +1446,8 @@ namespace RevitDataExport
             { // EnumTypes - StorageType, BuiltInParameter, BuiltInCategory 열거형 값들을 json 저장 
                 { // RvtFileDTO - Document, Element, Parameter 데이터를 추출하여 json 저장 
                     string fileNameWithoutExt = Path.GetFileNameWithoutExtension(rvtFileDTO.Path);
-                    string fileName = MySettings.Values.bShouldPrependTimeStampToFilename ? $"{Globals.TimeStamp(0)} {fileNameWithoutExt}" : fileNameWithoutExt;
+                    string sDateTime = DateTime.Now.ToString("yyMMdd_HHmmss_fff", Globals.ci);
+                    string fileName = MySettings.Values.bShouldPrependTimeStampToFilename ? $"{sDateTime} {fileNameWithoutExt}" : fileNameWithoutExt;
                     string jsonPath = Path.GetFullPath($@"{MySettings.OutputDir}\{fileName}.json");
                     JsonHelper.ToJson(jsonPath, rvtFileDTO);
                     Log.d(jsonPath);
@@ -1047,6 +1465,7 @@ namespace RevitDataExport
             var dto = JsonHelper.FromJson<EnumTypesDTO>(JsonPath);
             return dto;
         }
+
         public static EnumTypesDTO ExtractEnumTypes(Document doc)
         {
             var enumTypes = new EnumTypesDTO();
@@ -1147,7 +1566,7 @@ namespace RevitDataExport
                             dto.Value = iEnum;
                             dto.InternalName = InternalName;
                             dto.DisplayName = DisplayName;
-                            dto.StorageType.Value = iStorageType;
+                            dto.StorageType.Value = (int)iStorageType;
                             dto.StorageType.Name = StorageTypeName;
                             enumTypes.lstBuiltInParameterDTO.Add(dto);
                         }

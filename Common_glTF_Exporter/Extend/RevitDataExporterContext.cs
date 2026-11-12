@@ -24,6 +24,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using Buffer = glTF.Manipulator.Schema.Buffer;
 using View = Autodesk.Revit.DB.View;
+using System.Diagnostics;
 
 /// 1. MyGLTFExportContext - GLTFExportContext (gltf/glb) 확장 
 // -RvtFileDTO 객체에 rvt파일정보, Element정보, Parameter정보 저장 
@@ -60,12 +61,16 @@ namespace Common_glTF_Exporter.Core
     {
         private readonly ExportContextDTO _exportContextDTO;
         private readonly GLTFExportContext _exporter;
-
+        private readonly Stopwatch sw;
         public RvtExportContext(Document doc, View view)
         {
+            sw = new Stopwatch();
+            sw.Start();
+
+            MySettings.CurrentDocument = doc;
             _exportContextDTO = new ExportContextDTO(doc);
             _exporter = new GLTFExportContext(doc, view);
-            MySettings.RvtPath = doc.PathName; // 필요   RvtPath 설정시 RvtFileNameWithoutExt도 자동 설정 
+            MySettings.RvtPath = doc.PathName; // RvtPath 설정시 RvtFileNameWithoutExt도 자동 설정 
             Log.d($"doc[{doc.PathName}] view[{view.Name}]");
         }
 
@@ -81,6 +86,7 @@ namespace Common_glTF_Exporter.Core
         {
             _exporter.Finish();
             _exportContextDTO.Save();
+            Log.d($"GLTFExportContext Elapsed : {sw.Elapsed.ToString()}");
         } // Finish() 
 
         public RenderNodeAction OnElementBegin(ElementId elementId)
