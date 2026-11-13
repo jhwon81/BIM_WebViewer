@@ -1312,8 +1312,41 @@ namespace RevitDataExport
 
         //////////////////////////////////////////////////////
         // Autodesk.Revit.DB.Document DTO 객체 생성하여 반환 
+
+        // 이거 사용하려면 ExportContextDTO와 RvtExportContext를 하나로 병합해야함 
+        public ExportContextDTO(Document doc, IEnumerable<IDatabaseExporter> exporters)
+        {
+            if (doc == null)
+                throw new ArgumentNullException(nameof(doc));
+            if (exporters == null)
+                throw new ArgumentNullException(nameof(exporters));
+
+            IDatabaseExporter dbExporter;
+            DbExporters = exporters.ToList();
+
+            if (MySettings.Values.bToSqlite)
+            {
+                dbExporter = new SqliteExporter();
+                DbExporters.Add(dbExporter);
+            }
+            if (MySettings.Values.bToMSSQL)
+            {
+                dbExporter = new MssqlExporter();
+                DbExporters.Add(dbExporter);
+            }
+
+            for (int i = 0; i < DbExporters.Count; i++)
+            {
+                dbExporter = DbExporters[i];
+                dbExporter.EnsureDatabaseReady(); // StorageType, BuiltInParameter, BuiltInCategory 열거형 데이터가 제대로 저장되어있는지 보장 
+            }
+        }
+
         public ExportContextDTO(Document doc)
         {
+            if (doc == null)
+                throw new ArgumentNullException(nameof(doc));
+
             IDatabaseExporter dbExporter;
             DbExporters = new List<IDatabaseExporter>();
 

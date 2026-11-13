@@ -24,7 +24,6 @@
     [Regeneration(RegenerationOption.Manual)]
     public class ExternalCommand : IExternalCommand
     {
-        Stopwatch swTotal = new Stopwatch();
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
             try
@@ -33,80 +32,9 @@
                 UIDocument uidoc = uiapp.ActiveUIDocument;
                 Application app = uiapp.Application;
 
-                { // Batch Export Context 클래스로 만들것 
-                    swTotal.Start();
-                    MySettings.Read(); // MySettings.json 파일에서 설정값 업데이트, 명령마다 설정 다르게 적용 가능. 
-                    Log.d($"시작{Environment.NewLine}{MySettings.JsonString}");
-                    Log.d($"{Environment.NewLine}{MySettings.SettingString}");
-                    Log.Start(MySettings.LogDir);
-                    List<string> RvtFiles = Directory.GetFiles(MySettings.InputDir).ToList();
-                    string path, docPathName, prevDocPathName = null;
-                    Document doc, prevDoc = null;
-                    bool bClose, bExists;
-                    // 
-                    for (int iFile = 0; iFile < RvtFiles.Count; iFile++)
-                    {
-                        try
-                        {
-                            path = RvtFiles[iFile];
-                            Log.d("=================================================================================================================");
-                            bExists = File.Exists(path);
-                            if (MySettings.Values.bOpenAndActiveDocument)
-                            { // 활성 문서로 열기 
-                                Stopwatch sw = new Stopwatch();
-                                sw.Start();
-                                uidoc = uiapp.OpenAndActivateDocument(path);
-                                if (uidoc == null)
-                                {
-                                    Log.d($"uidoc == null, [{path}] 파일 건너뜀.");
-                                    continue;
-                                }
-                                doc = uidoc.Document;
-                                docPathName = doc.PathName;
-                                Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{doc.PathName}]");
-                                Log.d($"OpenAndActivateDocument() Elapsed : {sw.Elapsed.ToString()}");
-                                if (prevDoc != null && prevDocPathName != null)
-                                {
-                                    bClose = prevDoc.Close(false);
-                                    Log.d($"[[{prevDocPathName}] [bClose: {bClose}]");
-                                }
-                                if (CanExportActiveDocument(doc) == false)
-                                { // rfa 파일 제외 
-                                    bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
-                                    Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{docPathName}] [bClose: {bClose}] Export Failed.");
-                                    continue;
-                                }
-                                ExportActiveDocument(uidoc);
-                                prevDoc = doc;
-                                prevDocPathName = docPathName;
-                            } // 활성 문서 
-                            else ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-                            { // 비활성 문서로 열기 
-                                Stopwatch sw = new Stopwatch();
-                                sw.Start();
-                                doc = app.OpenDocumentFile(path);
-                                docPathName = doc.PathName;
-                                Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{docPathName}]");
-                                Log.d($"OpenDocumentFile() Elapsed : {sw.Elapsed.ToString()}");
-                                if (doc.IsFamilyDocument)
-                                { // rfa 파일 제외 
-                                    bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
-                                    Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{docPathName}] [bClose: {bClose}] Export Failed.");
-                                    continue;
-                                }
-                                Export(doc);
-                                bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
-                                Log.d($"[{iFile + 1}/{RvtFiles.Count}] [bClose: {bClose}] [{docPathName}]");
-                            } // 비활성 문서 
-                        }
-                        catch (Exception e)
-                        {
-                            Log.d(e);
-                        }
-                    } // for 
-                    Log.d($"Total Elapsed : {swTotal.Elapsed.ToString()}   RVT {RvtFiles.Count}개 추출완료");
-                    Log.Stop();
-                } // 
+                List<string> RvtFiles = Directory.GetFiles(MySettings.InputDir).ToList();
+                BatchExport(app, RvtFiles);
+
                 return Result.Succeeded;
             }
             catch (Exception ex)
@@ -114,6 +42,47 @@
                 Log.d(ex);
                 return Result.Failed;
             }
+        }
+
+        public static void BatchExport(Application app, List<string> RvtFiles)
+        {
+            { // 
+                Stopwatch swTotal = new Stopwatch();
+                swTotal.Start();
+                MySettings.Read(); // MySettings.json 파일에서 설정값 업데이트, 명령마다 설정 다르게 적용 가능. 
+                Log.d($"시작{Environment.NewLine}{MySettings.JsonString}");
+                Log.d($"{Environment.NewLine}{MySettings.SettingString}");
+                Log.Start(MySettings.LogDir);
+
+                string path, docPathName;
+                Document doc;
+                bool bClose, bExists;
+                // 
+                for (int iFile = 0; iFile < RvtFiles.Count; iFile++)
+                {
+                    try
+                    { // 비활성 문서로 열기 
+                        path = RvtFiles[iFile];
+                        Log.d("=================================================================================================================");
+                        bExists = File.Exists(path);
+                        Stopwatch sw = new Stopwatch();
+                        sw.Start();
+                        doc = app.OpenDocumentFile(path);
+                        docPathName = doc.PathName;
+                        Log.d($"[{iFile + 1}/{RvtFiles.Count}] [{docPathName}]");
+                        Log.d($"OpenDocumentFile() Elapsed : {sw.Elapsed.ToString()}");
+                        Export(doc);
+                        bClose = doc.Close(false); // 비활성화문서는 그냥 잘 닫힌다 
+                        Log.d($"[{iFile + 1}/{RvtFiles.Count}] [bClose: {bClose}] [{docPathName}]");
+                    } // 비활성 문서 
+                    catch (Exception e)
+                    {
+                        Log.d(e);
+                    }
+                } // for 
+                Log.d($"Total Elapsed : {swTotal.Elapsed.ToString()}   RVT {RvtFiles.Count}개 추출완료");
+                Log.Stop();
+            } // 
         }
 
         public static void Export(Document doc)
@@ -153,37 +122,6 @@
                 Log.d($"비활성 문서에서   view = doc.ActiveView; // doc.ActiveView 사용 ");
             } // view != null
 
-            if (view == null)
-            {
-                Log.d("View3D 객체가 하나도 없다. 여기 들어오면 export 불가.");
-                return;
-            }
-
-            {
-                // MySettings 의 설정값이 모두 제대로 설정되어있는지 체크 함수 필요 
-                var ctx = new RvtExportContext(doc, view);
-                CustomExporter exporter = new CustomExporter(doc, ctx);
-                exporter.ShouldStopOnError = MySettings.Values.bShouldStopOnError;
-                { // 확인용 
-                    bool IsValidObject = exporter.IsValidObject;
-                    bool IncludeGeometricObjects = exporter.IncludeGeometricObjects;
-                    DisplayStyle Export2DForceDisplayStyle = exporter.Export2DForceDisplayStyle;
-                    bool Export2DGeometricObjectsIncludingPatternLines = exporter.Export2DGeometricObjectsIncludingPatternLines;
-                    bool Export2DIncludingAnnotationObjects = exporter.Export2DIncludingAnnotationObjects;
-                    Log.d($"CustomExporter.IsValidObject: {IsValidObject}");
-                    Log.d($"CustomExporter.IncludeGeometricObjects: {IncludeGeometricObjects}");
-                    Log.d($"CustomExporter.Export2DForceDisplayStyle: {Export2DForceDisplayStyle}");
-                    Log.d($"CustomExporter.Export2DGeometricObjectsIncludingPatternLines: {Export2DGeometricObjectsIncludingPatternLines}");
-                    Log.d($"CustomExporter.Export2DIncludingAnnotationObjects: {Export2DIncludingAnnotationObjects}");
-                }
-                exporter.Export(view);
-            }
-        }
-
-        public static void ExportActiveDocument(UIDocument uidoc)
-        {
-            Document doc = uidoc.Document;
-            View view = uidoc.ActiveView;
             if (view == null)
             {
                 Log.d("View3D 객체가 하나도 없다. 여기 들어오면 export 불가.");

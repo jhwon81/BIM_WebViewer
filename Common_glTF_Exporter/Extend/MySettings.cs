@@ -76,7 +76,6 @@ namespace Common_glTF_Exporter
             units = UnitTypeId.Feet; // ConvertFeetToUnitTypeId() 에서 UnitTypeId.Feet 으로 설정된다 
             bShouldStopOnError = false;
 
-            bOpenAndActiveDocument = false;
             bAppendRvtPath = true; // 추출한 rvt path 를 gltf/glb 파일에 포함 여부 
             bShouldPrependTimeStampToFilename = true; // true: "261028_163301 rac_basic_sample_project", false: "rac_basic_sample_project"
             bToMSSQL = true; // MSSQL 에 저장 여부 
@@ -99,7 +98,6 @@ namespace Common_glTF_Exporter
         public bool bShouldStopOnError { get; set; }
 
         ///////////////////////////////////////////////////////////////////////////////////////
-        public bool bOpenAndActiveDocument { get; }
         public bool bAppendRvtPath { get; set; } // 추출한 rvt path 를 gltf/glb 파일에 포함 여부 
         public bool bShouldPrependTimeStampToFilename { get; set; } // true: "261028_163301 rac_basic_sample_project", false: "rac_basic_sample_project"
         public bool bToMSSQL { get; set; } // MSSQL 서버에 저장할지 여부 
