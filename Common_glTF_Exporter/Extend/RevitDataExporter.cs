@@ -557,7 +557,7 @@ namespace RevitDataExport
                 }
             }
         } // ToDB_bulk(RvtFileDTO) 
-    }
+    } // class MssqlHelper 
 
     // Sqlite - SQL 사용하여 저장 
     public static class SqliteHelper

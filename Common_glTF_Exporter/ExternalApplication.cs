@@ -35,7 +35,7 @@
         /// <summary>
         /// Indicates if the version was validated
         /// </summary>
-        private bool versionAlreadyValidated = false;
+        //private bool versionAlreadyValidated = false;
 
         /// <summary>
         /// Creates a new Ribbon tab in the Revit UI.
