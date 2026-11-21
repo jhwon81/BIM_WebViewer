@@ -33,7 +33,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)Materials\MaterialTextures.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Materials\TextureLocation.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Model\GlbComponents.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Model\Links.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Model\LoadContext.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Model\MaterialCacheDTO.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Model\Payload.cs" />
