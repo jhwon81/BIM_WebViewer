@@ -2,7 +2,7 @@
 using glTF.Manipulator.GenericSchema;
 using glTF.Manipulator.Schema;
 using Newtonsoft.Json;
-using Revit_glTF_Exporter;
+using RevitExporter;
 using System.Collections.Generic;
 using System.Linq;
 using Buffer = glTF.Manipulator.Schema.Buffer;
@@ -26,7 +26,7 @@ namespace Common_glTF_Exporter.Export
             glTF.Manipulator.Schema.Version version = new glTF.Manipulator.Schema.Version
             { // version 은 필수고 generator, copyright는 필수는 아니라서 내마음대로 삭제/수정 가능 
                 version = "2.0",
-                generator = string.Concat("Revit_glTF_Exporter", "0.0.0"),
+                generator = string.Concat("RevitExporter", "0.0.0"),
                 copyright = "free tool"
             };
 

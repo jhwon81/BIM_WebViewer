@@ -1,4 +1,4 @@
-﻿namespace Revit_glTF_Exporter
+﻿namespace RevitExporter
 {
     using Autodesk.Revit.ApplicationServices;
     using Autodesk.Revit.Attributes;

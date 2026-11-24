@@ -4,7 +4,7 @@ using Common_glTF_Exporter.Core;
 using Common_glTF_Exporter.Model;
 using glTF.Manipulator.GenericSchema;
 using glTF.Manipulator.Schema;
-using Revit_glTF_Exporter;
+using RevitExporter;
 using System.Collections.Generic;
 using System.Drawing.Imaging;
 using System.IO;

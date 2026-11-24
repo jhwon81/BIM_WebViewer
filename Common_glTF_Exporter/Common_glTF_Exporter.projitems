@@ -82,8 +82,8 @@
     <Resource Include="$(MSBuildThisFileDirectory)Fonts\NeuzeitGrotesk-Regular.ttf">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
-    <Content Include="$(MSBuildThisFileDirectory)Leia_glTF_Exporter.addin">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)RevitExporter.addin" />
   </ItemGroup>
 </Project>

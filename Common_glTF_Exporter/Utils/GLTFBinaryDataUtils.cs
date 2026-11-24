@@ -2,7 +2,7 @@
 using Common_glTF_Exporter.Model;
 using glTF.Manipulator.GenericSchema;
 using glTF.Manipulator.Schema;
-using Revit_glTF_Exporter;
+using RevitExporter;
 using System.Collections.Generic;
 using System.Linq;
 

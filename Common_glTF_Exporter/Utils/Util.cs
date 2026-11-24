@@ -1,4 +1,4 @@
-namespace Revit_glTF_Exporter
+namespace RevitExporter
 {
     using Autodesk.Revit.DB;
     using Common_glTF_Exporter;

@@ -2,7 +2,7 @@
 {
     using System;
     using Autodesk.Revit.DB;
-    using Revit_glTF_Exporter;
+    using RevitExporter;
 
     /// <summary>
     /// From Jeremy Tammik's RvtVa3c exporter:

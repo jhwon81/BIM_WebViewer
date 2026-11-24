@@ -3,7 +3,7 @@ using Autodesk.Revit.DB.Visual;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Revit_glTF_Exporter;
+using RevitExporter;
 using Common_glTF_Exporter.Core;
 
 namespace Common_glTF_Exporter.Materials

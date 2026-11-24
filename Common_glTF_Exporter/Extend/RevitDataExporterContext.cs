@@ -10,7 +10,7 @@ using glTF.Manipulator.GenericSchema;
 using glTF.Manipulator.Schema;
 using glTF.Manipulator.Utils;
 using RED;
-using Revit_glTF_Exporter;
+using RevitExporter;
 using RevitDataExport.DTO;
 using RevitDataExport;
 using System;
@@ -42,7 +42,7 @@ using System.Diagnostics;
 // 이 뷰를 바꾸지 않으면 비활성문서로 열어 추출하는것은 불가능 
 
 
-// Revit_glTF_Exporter 오픈소스는 팝업창이 띄워지고 rvt 파일 하나당 gltf/glb 파일을 추출하는 방식이다 
+// RevitExporter 오픈소스는 팝업창이 띄워지고 rvt 파일 하나당 gltf/glb 파일을 추출하는 방식이다 
 // batch 작업을 고려한 오픈소스가 아니다 
 
 // 내 목표는 여러 rvt 파일들을 batch 작업으로 추출하는것이므로 GLTFExportContext는 UI 의존성이 없어야한다 

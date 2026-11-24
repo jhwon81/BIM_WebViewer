@@ -37,7 +37,7 @@ namespace Common_glTF_Exporter.Export
             var loadContext = new NonCollectibleAssemblyLoadContext();
 
             string programDataPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            string meshOptPath = Path.Combine(programDataPath, "Autodesk", "ApplicationPlugins", "leia.bundle", "Contents", "2025", "MeshOpt.dll");
+            string meshOptPath = Path.Combine(programDataPath, "Autodesk", "ApplicationPlugins", "RevitExporter.bundle", "Contents", "2025", "MeshOpt.dll");
             Assembly mixedModeAssembly = loadContext.LoadFromAssemblyPath(meshOptPath);
             MethodInfo defaultSettings = mixedModeAssembly.GetType("Gltf.GltfSettings").GetMethod("defaults");
 

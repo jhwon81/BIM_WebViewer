@@ -3,7 +3,7 @@
     using System.Collections.Generic;
     using Autodesk.Revit.DB;
     using Common_glTF_Exporter.Utils;
-    using Revit_glTF_Exporter;
+    using RevitExporter;
 
     public static class ModelTraslation
     {

@@ -467,7 +467,7 @@ namespace Common_glTF_Exporter.Export
 #if REVIT2025 || REVIT2026 || REVIT2027
             var loadContext = new NonCollectibleAssemblyLoadContext();
             string programDataPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            string assemblyPath = Path.Combine(programDataPath, "Autodesk", "ApplicationPlugins", "leia.bundle", "Contents", "2025", "DracoWrapper.dll");
+            string assemblyPath = Path.Combine(programDataPath, "Autodesk", "ApplicationPlugins", "RevitExporter.bundle", "Contents", "2025", "DracoWrapper.dll");
             Assembly mixedModeAssembly = loadContext.LoadFromAssemblyPath(assemblyPath);
 
             var gltfDecoderType = mixedModeAssembly.GetType("dracowrapper.GltfDecoder");

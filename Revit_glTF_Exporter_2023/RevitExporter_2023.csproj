@@ -7,8 +7,8 @@
     <ProjectGuid>{829CE9C2-7723-4D1E-813A-C3AB7C6C1D51}</ProjectGuid>
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>Revit_glTF_Exporter</RootNamespace>
-    <AssemblyName>Leia_glTF_Exporter</AssemblyName>
+    <RootNamespace>RevitExporter</RootNamespace>
+    <AssemblyName>RevitExporter</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <RuntimeIdentifier>win</RuntimeIdentifier>
     <FileAlignment>512</FileAlignment>
@@ -147,13 +147,13 @@
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <PropertyGroup>
     <PostBuildEvent>
-mkdir "$(APPDATA)\Autodesk\ApplicationPlugins\leia.bundle\Contents\2023\"
-mkdir "$(APPDATA)\Autodesk\ApplicationPlugins\leia.bundle\Contents\2023\Data\"
-mkdir "$(APPDATA)\Autodesk\ApplicationPlugins\leia.bundle\Contents\Resources\"
-copy "$(SolutionDir)Common_glTF_Exporter\*.xml" "$(APPDATA)\Autodesk\ApplicationPlugins\leia.bundle\"
-copy "$(ProjectDir)Data\" "$(APPDATA)\Autodesk\ApplicationPlugins\leia.bundle\Contents\2023\Data\"
-copy "$(ProjectDir)$(OutputPath)*.dll" "$(APPDATA)\Autodesk\ApplicationPlugins\leia.bundle\Contents\2023\"
-copy "$(SolutionDir)Common_glTF_Exporter\*.addin" "$(APPDATA)\Autodesk\ApplicationPlugins\leia.bundle\Contents\2023\"</PostBuildEvent>
+mkdir "$(APPDATA)\Autodesk\ApplicationPlugins\RevitExporter.bundle\Contents\2023\"
+mkdir "$(APPDATA)\Autodesk\ApplicationPlugins\RevitExporter.bundle\Contents\2023\Data\"
+mkdir "$(APPDATA)\Autodesk\ApplicationPlugins\RevitExporter.bundle\Contents\Resources\"
+copy "$(SolutionDir)Common_glTF_Exporter\*.xml" "$(APPDATA)\Autodesk\ApplicationPlugins\RevitExporter.bundle\"
+copy "$(ProjectDir)Data\" "$(APPDATA)\Autodesk\ApplicationPlugins\RevitExporter.bundle\Contents\2023\Data\"
+copy "$(ProjectDir)$(OutputPath)*.dll" "$(APPDATA)\Autodesk\ApplicationPlugins\RevitExporter.bundle\Contents\2023\"
+copy "$(SolutionDir)Common_glTF_Exporter\*.addin" "$(APPDATA)\Autodesk\ApplicationPlugins\RevitExporter.bundle\Contents\2023\"</PostBuildEvent>
   </PropertyGroup>
   <PropertyGroup>
     <!-- Other properties -->
