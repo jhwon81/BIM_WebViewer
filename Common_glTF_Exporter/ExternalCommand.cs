@@ -50,9 +50,12 @@
                 Stopwatch swTotal = new Stopwatch();
                 swTotal.Start();
                 MySettings.Read(); // MySettings.json 파일에서 설정값 업데이트, 명령마다 설정 다르게 적용 가능. 
-                Log.d($"시작{Environment.NewLine}{MySettings.JsonString}");
+                Log.d($"시작");
+                Log.d("+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
+                Log.d($"{Environment.NewLine}{MySettings.JsonString}");
                 Log.d($"{Environment.NewLine}{MySettings.SettingString}");
-                Log.Start(MySettings.LogDir);
+                Log.d("+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
+                Log.Start(MySettings.LogDir); // Log 스레드 큐잉 시작 
 
                 string path, docPathName;
                 Document doc;
