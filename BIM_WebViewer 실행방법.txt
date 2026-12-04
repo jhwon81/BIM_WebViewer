@@ -1,0 +1,25 @@
+
+
+
+
+-BIM_WebViewer/WebViewer/.env
+    compose.yaml 파일에 사용할 DB PW 등 민감정보 포함 
+
+-BIM_WebViewer/WebViewer/compose.yaml
+    wsl2 기반 docker mssql2025, asp.net 컨테이너를 docker compose 로 실행하기 위한 설정 
+
+-BIM_WebViewer/EF6MigrationCmd.txt
+    Entity Framework 6 을 이용하여 DB에 테이블 생성 (Database는 미리 생성해 놓아야함) 
+
+
+
+
+1. DB 테이블 생성 
+    BIM_WebViewer/EF6MigrationCmd.txt 파일에 적힌대로 Migration을 진행하여 DB 테이블을 생성한다 
+2. Revit Addin 실행 
+    MySettings.json 파일에 지정된 Input 경로의 rvt 파일들을 gltf/glb 파일로 추출 및 저장, Parameter 속성정보는 DB에 저장 
+3. WebViewer 실행 
+    웹뷰어를 띄우고 gltf/glb 파일을 드래그하여 로딩후 객체 선택시 DB에서 속성정보를 가져와 웹화면에 표시 
+
+
+
