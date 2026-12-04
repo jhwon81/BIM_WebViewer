@@ -20,9 +20,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{
 		production_actions.yml = production_actions.yml
 	EndProjectSection
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RvtExporter", "RvtExporter\RvtExporter.csproj", "{AC9713F6-80B3-4E85-94F7-9357701964A2}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RevitAddin_SDKStyleProject", "TestProjects\RvtExporter\RevitAddin_SDKStyleProject.csproj", "{AC9713F6-80B3-4E85-94F7-9357701964A2}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TestConsoleApp1", "TestConsoleApp1\TestConsoleApp1.csproj", "{703B3E8C-26B0-42D6-855A-51EAB90BFB53}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TestConsoleApp1", "TestProjects\TestConsoleApp1\TestConsoleApp1.csproj", "{703B3E8C-26B0-42D6-855A-51EAB90BFB53}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "TestProjects", "TestProjects", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WebViewer", "WebViewer\WebViewer.csproj", "{A38E9D32-17AD-80EA-557F-B0DA708F0D23}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -84,12 +88,30 @@ Global
 		{703B3E8C-26B0-42D6-855A-51EAB90BFB53}.Release|x64.Build.0 = Release|Any CPU
 		{703B3E8C-26B0-42D6-855A-51EAB90BFB53}.Release|x86.ActiveCfg = Release|Any CPU
 		{703B3E8C-26B0-42D6-855A-51EAB90BFB53}.Release|x86.Build.0 = Release|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Debug|ARM.ActiveCfg = Debug|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Debug|ARM.Build.0 = Debug|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Debug|x64.Build.0 = Debug|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Debug|x86.Build.0 = Debug|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Release|ARM.ActiveCfg = Release|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Release|ARM.Build.0 = Release|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Release|x64.ActiveCfg = Release|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Release|x64.Build.0 = Release|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Release|x86.ActiveCfg = Release|Any CPU
+		{A38E9D32-17AD-80EA-557F-B0DA708F0D23}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{1F31FFFC-4D24-4314-A9AE-2BA73129FA7C} = {09B25CFE-1D0B-4824-8751-4AE5438429D2}
+		{AC9713F6-80B3-4E85-94F7-9357701964A2} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{703B3E8C-26B0-42D6-855A-51EAB90BFB53} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {353E0F25-678F-4C1A-9C06-30CB2D416677}

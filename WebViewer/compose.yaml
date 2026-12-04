@@ -1,0 +1,38 @@
+services:
+  webapp:
+    image: mcr.microsoft.com/dotnet/aspnet:8.0
+    container_name: aspnet
+    ports:
+      - "${WEB_PORT}:${WEB_PORT}"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
+      - ASPNETCORE_URLS=http://+:${WEB_PORT}
+      - ConnectionStrings__DefaultConnection=Server=mssql;Database=${DB_NAME};User Id=${DB_ID};Password=${DB_PASSWORD};TrustServerCertificate=True;
+    volumes:
+      - "/mnt/c/Users/vx/Documents/[77] Programming/MySolution/ASPNET_WebCoreEmpty/bin/Release/net8.0/linux-x64:/app"
+    working_dir: /app
+    command: ["dotnet", "ASPNET_WebCoreEmpty.dll"]
+    depends_on:
+      - mssql
+    networks:
+      - app-network
+
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    container_name: mssql2025
+    ports:
+      - "${DB_PORT}:${DB_PORT}"
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${DB_PASSWORD}
+      - MSSQL_PID=Developer
+    volumes:
+      - mssql-data:/var/opt/mssql
+    networks:
+      - app-network
+
+volumes:
+  mssql-data:
+
+networks:
+  app-network:

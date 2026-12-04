@@ -7,6 +7,8 @@ using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 
+// 테스트용 
+// 00Lib.dll 작동 확인 
 namespace TestConsoleApp1
 {
     internal class Program

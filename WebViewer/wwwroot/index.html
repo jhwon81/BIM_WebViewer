@@ -1,0 +1,498 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <link rel="icon" type="image/png" href="/Icons8/icons8-dog-50.png" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLTF / GLB Viewer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="info">GLB/GLTF 파일을 드래그 하여 올려놓으세요</div>
+    <div id="drop-zone">Drop .glb / .gltf here</div>
+    <!-- 평소에는 숨겨두는 로딩 오버레이 -->
+    <div id="loading-overlay" style="display: none;">
+        <div class="spinner"></div>
+        <p>3D 모델 로딩 중...</p>
+    </div>
+
+    <!-- 속성 패널 -->
+    <aside id="prop-panel">
+        <div class="prop-header">
+            <strong>요소 정보</strong>
+            <button type="button" id="prop-close">×</button>
+        </div>
+        <pre id="prop-body">객체를 클릭하세요</pre>
+    </aside>
+
+    <!-- Import Map (CDN 방식) -->
+    <script type="importmap">
+        {
+          "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+          }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
+        import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+        // 필요하면 DRACO 압축 모델 지원
+        // import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+        let scene, camera, renderer, controls, currentModel;
+        let composer, outlinePass;
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        let hoveredObject = null;          // 현재 하이라이트된 객체
+        const originalEmissive = new Map(); // 원래 emissive 값을 저장
+
+        let outlineMesh = null;          // 현재 외곽선 메시
+        const outlineMaterial = new THREE.MeshBasicMaterial({
+            color: 0xffff00,               // 외곽선 색상 (주황색)
+            side: THREE.BackSide,
+            transparent: true,
+            opacity: 0.8
+        });
+
+        //
+        let FilePath;
+
+        init();
+        animate();
+
+        window.addEventListener('pointermove', onPointerMove);
+
+        function onPointerMove(event) {
+            // 마우스 좌표를 -1 ~ 1 범위로 변환
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+
+            // 현재 로드된 모델만 검사 (currentModel이 있다고 가정)
+            if (!currentModel) return;
+
+            const intersects = raycaster.intersectObject(currentModel, true);
+
+            if (intersects.length > 0) {
+                const object = intersects[0].object;
+
+                // 같은 객체를 계속 가리키고 있으면 무시
+                if (hoveredObject === object)
+                    return;
+
+                // ★ 여기에 extras 읽기 코드 추가
+                const extras = getExtras(intersects[0].object);
+
+                if (extras) {
+                    console.log(`${extras.parameters?.UniqueId}: ${extras.name}`);
+                    console.log(`${extras.rvtPath}: ${extras.rvtPath}`);
+                }
+
+                // 이전 하이라이트 제거
+                clearHighlight();
+
+                // 새 객체 하이라이트
+                highlightObject(object);
+                hoveredObject = object;
+            } else {
+                clearHighlight();
+            }
+        }
+
+        function getExtras(object) {
+            let current = object;
+            while (current) {
+                if (current.userData?.parameters?.UniqueId) {
+                    return current.userData;
+                }
+                current = current.parent;
+            }
+            return null;
+        }
+
+        async function fetchElementInfo(filePath, uniqueId) {
+            try {
+                const res = await fetch('/api/element',
+                    {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ filePath: filePath, uniqueId: uniqueId })
+                    });
+                if (!res.ok) {
+                    console.warn("조회 실패", res.status);
+                    return null;
+                }
+                return await res.json();
+            } catch (err) {
+                console.error(err);
+                return null;
+            }
+        }
+
+        // 클릭 시 사용 예시
+        window.addEventListener('click', async (event) => {
+            // 패널 버튼 클릭은 무시
+            if (event.target.closest('#prop-panel')) return;
+            if (!currentModel)
+                return;
+
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObject(currentModel, true);
+
+            if (intersects.length === 0)
+                return;
+
+            const extras = getExtras(intersects[0].object);
+            const uniqueId = extras?.parameters?.UniqueId;
+            if (!uniqueId) {
+                showElementInfo({ message: 'UniqueId 없음' });
+                return;
+            }
+
+            const info = await fetchElementInfo(FilePath, uniqueId);
+            if (info) {
+                console.log('DB 속성:', JSON.stringify(info, null, 2));
+                showElementInfo(info);
+            } else {
+                showElementInfo({ message: 'DB 조회 실패', uniqueId });
+            }
+        });
+
+        function highlightObject(object) {
+            if (!object.isMesh)
+                return;
+            outlinePass.selectedObjects = [object];
+            hoveredObject = object;
+        }
+
+        function clearHighlight() {
+            outlinePass.selectedObjects = [];
+            hoveredObject = null;
+        }
+
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x191919);  // Don McCurdy 기본 배경색에 가깝게
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(3, 2, 5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;   // 또는 LinearToneMapping
+            renderer.toneMappingExposure = 1.0;
+            document.body.appendChild(renderer.domElement);
+
+            // ★ 핵심: RoomEnvironment (Don McCurdy 방식)
+            const pmremGenerator = new THREE.PMREMGenerator(renderer);
+            scene.environment = pmremGenerator.fromScene(new RoomEnvironment()).texture;
+            pmremGenerator.dispose();
+
+            // 추가 조명 (RoomEnvironment만으로도 충분하지만 더 밝게 하고 싶을 때)
+            const ambient = new THREE.AmbientLight(0xffffff, 0.3);
+            scene.add(ambient);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+            dirLight.position.set(5, 10, 7.5);
+            scene.add(dirLight);
+
+            // 컨트롤
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = false;           // ← 미끄러운 느낌 제거
+            controls.screenSpacePanning = true;       // Don McCurdy와 동일
+            // controls.dampingFactor = 0.05;         // 삭제
+
+            // 그리드 (선택)
+            const grid = new THREE.GridHelper(10, 10, 0x444444, 0x333333);
+            scene.add(grid);
+
+            window.addEventListener('resize', onWindowResize);
+            setupFileDrop();
+
+
+            // Composer 설정
+            composer = new EffectComposer(renderer);
+
+            const renderPass = new RenderPass(scene, camera);
+            composer.addPass(renderPass);
+
+            outlinePass = new OutlinePass(
+                new THREE.Vector2(window.innerWidth, window.innerHeight),
+                scene,
+                camera
+            );
+
+            // 외곽선 설정
+            outlinePass.edgeStrength = 5.0;      // 두께감
+            outlinePass.edgeGlow = 1.0;          // 발광 (0~1)
+            outlinePass.edgeThickness = 3;       // 선 두께
+            outlinePass.pulsePeriod = 1;         // 깜빡임 (0이면 없음)
+            outlinePass.visibleEdgeColor.set('#ffaa00');
+            outlinePass.hiddenEdgeColor.set('#190a05');
+
+            composer.addPass(outlinePass);
+
+            const outputPass = new OutputPass();
+            composer.addPass(outputPass);
+        }
+
+        function setupFileDrop() {
+            const dropZone = document.getElementById('drop-zone');
+            const info = document.getElementById('info');
+
+            // 1. 브라우저 기본 동작(파일 다운로드/열기) 원천 차단
+            window.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            }, false);
+
+            window.addEventListener('dragleave', () => {
+                dropZone.classList.remove('active');
+            });
+
+            window.addEventListener('drop', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+                    loadDroppedFiles(e.dataTransfer.files);
+                }
+            }, false);
+        }
+
+        const loadingOverlay = document.getElementById('loading-overlay');
+        // 2. 다중 파일(.gltf + .bin + 텍스처) 및 단일 파일(.glb) 통합 로더
+        function loadDroppedFiles(fileList) {
+            const files = Array.from(fileList);
+
+            // 메인 파일(.gltf 또는 .glb) 찾기
+            const mainFile = files.find(f => {
+                const name = f.name.toLowerCase();
+                return name.endsWith('.gltf') || name.endsWith('.glb');
+            });
+
+            if (!mainFile) {
+                alert('.gltf 또는 .glb 파일이 포함되어야 합니다.');
+                return;
+            }
+
+            // 1. 로딩 시작 시 스피너 표시
+            loadingOverlay.style.display = 'flex';
+
+            // 모든 파일의 "소문자 파일명" → Blob URL 매핑
+            const fileMap = new Map();
+            const objectURLs = []; // 나중에 revoke 하기 위해 모음
+
+            files.forEach(file => {
+                const key = file.name.toLowerCase();
+                const url = URL.createObjectURL(file);
+                fileMap.set(key, url);
+                objectURLs.push(url);
+            });
+
+            // LoadingManager로 .bin / 텍스처 요청 가로채기
+            const manager = new THREE.LoadingManager();
+
+            manager.setURLModifier((url) => {
+                // 쿼리스트링 제거 + 경로에서 파일명만 추출
+                let clean = url.split('?')[0];
+                clean = decodeURIComponent(clean);
+
+                // "textures/wood.png" → "wood.png" 처럼 파일명만 남김
+                const fileName = clean.split(/[/\\]/).pop().toLowerCase();
+
+                if (fileMap.has(fileName)) {
+                    console.log('리소스 연결됨:', fileName);
+                    return fileMap.get(fileName);
+                }
+
+                // 매칭 실패 시 원본 반환 (디버깅용)
+                console.warn('매칭 실패 URL:', url, '→ 추출된 이름:', fileName);
+                return url;
+            });
+
+            manager.onLoad = () => {
+                console.log('모든 리소스 로딩 완료');
+            };
+
+            manager.onError = (url) => {
+                console.error('리소스 로딩 실패:', url);
+            };
+
+            // 메인 파일 Blob URL로 load() 호출 (parse보다 안정적)
+            const mainUrl = fileMap.get(mainFile.name.toLowerCase());
+            const loader = new GLTFLoader(manager);
+
+            loader.load(
+                mainUrl,
+                (gltf) => {
+                    // ===== 기존 loadModel 로직과 동일하게 처리 =====
+                    // 1) 이전 모델 제거
+                    if (currentModel) {
+                        clearHighlight();
+                        originalEmissive.clear();
+                        scene.remove(currentModel);
+                        // 필요하면 dispose 로직 추가
+                    }
+
+                    currentModel = gltf.scene;
+                    scene.add(currentModel);
+
+                    // 2) 카메라 자동 맞춤
+                    fitCameraToObject(currentModel);
+
+                    // 3) 파일명 / RVT 경로 등 처리 (기존 코드 활용)
+                    const rvtPath = gltf.userData?.rvtPath || gltf.scene.userData?.rvtPath;
+                    if (rvtPath) {
+                        FilePath = rvtPath.split(/[/\\]/).pop();
+                        console.log('FilePath:', FilePath);
+                    }
+
+                    document.getElementById('info').textContent = `Loaded: ${mainFile.name} | 마우스 왼쪽버튼:회전, 오른쪽버튼:드래그, 객체선택:속성표시`;
+
+                    console.log('모델 로딩 성공:', mainFile.name);
+                    // 2. 로딩 성공 시 스피너 숨김
+                    loadingOverlay.style.display = 'none';
+                    // 메모리 정리
+                    objectURLs.forEach(u => URL.revokeObjectURL(u));
+                },
+                undefined, // progress
+                (error) => {
+                    console.error('모델 로딩 실패:', error);
+                    // 3. 에러 발생 시에도 반드시 스피너 숨김 (안 그러면 화면이 멈춤)
+                    loadingOverlay.style.display = 'none';
+                    document.getElementById('info').textContent = '로딩 실패 - 콘솔 확인';
+                    objectURLs.forEach(u => URL.revokeObjectURL(u));
+                }
+            );
+        }
+
+        function loadModelFromFile(file) {
+            const url = URL.createObjectURL(file);
+            loadModel(url, () => URL.revokeObjectURL(url));
+        }
+
+        function loadModel(url, onLoaded) {
+            const loader = new GLTFLoader();
+            loader.load(
+                url,
+                (gltf) => {
+                    // 1) glTF 루트/씬에 저장된 경우
+                    const rvtPath = gltf.userData?.rvtPath || gltf.scene.userData?.rvtPath;
+                    FilePath = rvtPath.split(/[/\\]/).pop();
+                    console.log('FilePath:', FilePath);
+                    console.log('RVT 경로:', rvtPath);
+                    // 2) 만약 asset.extras에 저장된 경우
+                    const assetRvtPath = gltf.asset?.extras?.rvtPath;
+                    // 이전 모델 제거
+                    if (currentModel) {
+                        clearHighlight();               // 하이라이트 해제
+                        originalEmissive.clear();       // 저장값 초기화
+                        scene.remove(currentModel);
+                        // dispose 처리 필요하면 추가
+                    }
+
+                    currentModel = gltf.scene;
+                    scene.add(currentModel);
+
+                    // 모델 중앙 정렬 + 카메라 자동 맞춤
+                    fitCameraToObject(currentModel);
+                    document.getElementById('info').textContent = `Loaded: ${url.split('/').pop()} | 마우스 드래그로 회전`;
+
+                    if (onLoaded)
+                        onLoaded();
+                },
+                (xhr) => {
+                    // 진행률 표시 원하면
+                    // console.log((xhr.loaded / xhr.total * 100) + '% loaded');
+                },
+                (error) => {
+                    console.error('모델 로딩 실패:', error);
+                    document.getElementById('info').textContent = '로딩 실패 - 콘솔 확인';
+                }
+            );
+        }
+
+        function fitCameraToObject(object) {
+            const box = new THREE.Box3().setFromObject(object);
+            const size = box.getSize(new THREE.Vector3());
+            const center = box.getCenter(new THREE.Vector3());
+
+            // 모델을 원점으로 이동
+            object.position.sub(center);
+
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const fov = camera.fov * (Math.PI / 180);
+            let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+            cameraZ *= 1.6;
+
+            // ★ 핵심: near / far를 모델 크기에 맞게 조정
+            camera.near = maxDim / 100;     // 가까이 갈 수 있게
+            camera.far = maxDim * 100;     // 멀리까지 보이게
+            camera.updateProjectionMatrix();
+            camera.position.set(cameraZ, cameraZ * 0.6, cameraZ);
+            camera.lookAt(0, 0, 0);
+            controls.target.set(0, 0, 0);
+            controls.minDistance = maxDim * 0.1;   // 너무 가까이 가지 못하게 제한 (선택)
+            controls.maxDistance = maxDim * 10;
+            controls.update();
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+            outlinePass.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            composer.render(); // renderer.render() 대신 composer 사용
+        }
+
+        const propPanel = document.getElementById('prop-panel');
+        const propBody = document.getElementById('prop-body');
+        const propClose = document.getElementById('prop-close');
+
+        propClose?.addEventListener('click', () => {
+            propPanel.style.display = 'none';
+        });
+
+        function showElementInfo(info) {
+            if (!propPanel || !propBody)
+                return;
+            if (!info) {
+                propPanel.style.display = 'none';
+                return;
+            }
+
+            // 보기 좋은 텍스트로 변환
+            const lines = Object.entries(info)
+                .map(([key, value]) => `${key}: ${value ?? ''}`)
+                .join('\n');
+
+            propBody.textContent = lines;
+            // 또는 JSON 전체:
+            // propBody.textContent = JSON.stringify(info, null, 2);
+            propPanel.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
