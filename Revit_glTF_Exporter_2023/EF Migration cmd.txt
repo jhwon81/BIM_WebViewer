@@ -1,0 +1,62 @@
+****************************************************************************************************************************************************************
+닷넷4.8 EntityFramework 사용 
+** 선행작업 ** 
+  Database는 EF로 생성 불가하므로 수작업으로 미리 생성해야함 
+
+** 닷넷.4.8 Console App 프로젝트 생성 ** 
+
+** 패키지 ** 
+Package Manager Console 창에서 입력 
+Install-Package EntityFramework -Version 6.5.2 -ProjectName EF_ToDB
+  EntityFramework 6.5.2 설치하면 종속성 EntityFramework.SqlServer 6.5.2 도 자동설치됨 
+
+** App.config 에 entityFramework 노드 밑에 connectionStrings 추가 ** 
+  <connectionStrings>
+    <add name="RevitDb"
+         connectionString="Server=127.0.0.1,1433;Database=RevitData;User ID=sa;Password=12345678a!;Encrypt=True;TrustServerCertificate=True;"
+         providerName="System.Data.SqlClient" />
+  </connectionStrings>
+
+** DbContext 클래스 추가 ** 
+    public class AppDbContext : DbContext
+    {
+        public AppDbContext() : base("name=RevitDb") { }
+        public DbSet<Product> Products { get; set; }
+    }
+    public class Product
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public decimal Price { get; set; }
+    }
+
+** Package Manager Console 에서 명령 실행 **
+Enable-Migrations -ProjectName RevitExporter_2023 -StartUpProjectName RevitExporter_2023
+    마이그레이션 기능 활성화   (DbContext 클래스 상속받은 클래스가 있어야함)
+    성공시 Migrations 폴더에 Configuration.cs 생성 
+
+Add-Migration InitTable -ProjectName RevitExporter_2023 -StartUpProjectName RevitExporter_2023
+    최초 테이블 생성 작업 기록 
+    성공시 Migrations 폴더에 202610291025369_InitTable.cs 파일 생성 
+    InitTable  <-- 이이름은 자유롭게 변경 가능 
+
+Update-Database -ProjectName RevitExporter_2023 -StartUpProjectName RevitExporter_2023
+    실제 DB에 테이블 생성 
+
+2,3번은 스키마 변경시에도 사용 가능 
+
+
+** 위 명령이 실행되지 않으면 EF관련 명령이 Package Manager Console 에 로드되지 않은 상황이며 다음 명령으로 로드 ** 
+EF6 파워쉘 명령 모듈 로드명령 
+Import-Module ".\packages\EntityFramework.6.5.2\tools\EntityFramework6.psd1" -Force
+
+Get-Command Enable-Migrations
+Get-Command Add-Migration
+Get-Command Update-Database
+
+
+
+마이그레이션 삭제
+Remove-Migration -ProjectName EF_ToDB -StartUpProjectName EF_ToDB
+
+****************************************************************************************************************************************************************

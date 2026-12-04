@@ -1,16 +1,35 @@
 ﻿
+using RED;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Data.Entity;
-using RED;
 
 namespace EF_ToDB
 {
+    using RevitDataExport;
+    using System.Data.Entity.Infrastructure;
+    using System.IO;
+    using System.Reflection;
+
+    public class RevitDbContextFactory : IDbContextFactory<RevitDbContext>
+    {
+        public RevitDbContext Create()
+        {
+            // 마이그레이션(Add-Migration, Update-Database) 실행 시에만 호출됨             
+            string ExecuteDir = Path.GetFullPath(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
+            string JsonPath = Path.GetFullPath(Path.Combine(ExecuteDir, "../../Data", "ConnectionString.json")); // 빌드 생성 폴더 기준 
+            Dictionary<string, string> dict = JsonHelper.GetConnectionString(JsonPath);
+            string ConnectionString = dict["ConnectionString"];            
+            return new RevitDbContext(ConnectionString);
+        }
+    }
+
+
     public class RevitDbContext : DbContext
     {
-        public RevitDbContext() : base("name=RevitDb") { }
+        //public RevitDbContext() : base("name=RevitDb") { }
 
         public RevitDbContext(string connectionString) : base(connectionString) { }
 
