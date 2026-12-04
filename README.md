@@ -1,4 +1,4 @@
-# Revit glTF exporter
+# BIM_WebViewer
 
 [<img src="https://s3.amazonaws.com/everse.assets/GithubReadme/ScreenshotRevit.png">](https://github.com/EverseDevelopment/revit-glTF-exporter/wiki)
 <br/>
