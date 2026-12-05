@@ -1,7 +1,8 @@
 # BIM_WebViewer
+![image](https://github.com/jhwon81/BIM_WebViewer/Asset/00.webp)  
+![image](https://github.com/jhwon81/BIM_WebViewer/Asset/01.webp)  
 
-[<img src="https://s3.amazonaws.com/everse.assets/GithubReadme/ScreenshotRevit.png">](https://github.com/EverseDevelopment/revit-glTF-exporter/wiki)
-<br/>
+
 
 
 This addin allow you can export glTF out of Revit</h3>
