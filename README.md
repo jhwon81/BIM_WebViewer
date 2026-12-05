@@ -1,4 +1,4 @@
-# Revit glTF exporter
+# BIM_WebViewer
 
 [<img src="https://s3.amazonaws.com/everse.assets/GithubReadme/ScreenshotRevit.png">](https://github.com/EverseDevelopment/revit-glTF-exporter/wiki)
 <br/>
@@ -23,10 +23,7 @@ If you appreciate the work put into this free add-in, please give a review on th
 You are done! 
 
 ## Current Version
-glTF exporter is currently built against Revit 2019,2020,2021,2022,2023 and 2024
-
-## Contributors
-This package is primarily managed by [E-verse](https://www.e-verse.co/) and by [People Like You™](https://github.com/EverseDevelopment/revit-glTF-exporter/pulse).
+glTF exporter is currently built against Revit 2023 only
 
 ## Help improve glTF exporter
 If you're interested in contributing to glTF exporter, just submit a [pull request](https://github.com/EverseDevelopment/revit-glTF-exporter/pulls) or a [feature request](https://github.com/EverseDevelopment/revit-glTF-exporter/issues) .
@@ -48,8 +45,3 @@ We are an international mix of AEC professionals, product designers, and softwar
     <img src="https://s3.amazonaws.com/everse.assets/GithubReadme/e-verse_logo_no+slogan.jpg" align="center">
     </a>
 </p>
-
-
-
-## Credits & License
-This project is a modified version of [revit-glTF-exporter](https://github.com/EverseDevelopment/revit-glTF-exporter) by EverseDevelopment, originally licensed under the MIT License.
