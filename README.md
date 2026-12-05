@@ -25,3 +25,6 @@ You are done!
 ## Current Version
 glTF exporter is currently built against Revit 2023 only
 
+
+## Credits & License
+This project is a modified version of [revit-glTF-exporter](https://github.com/EverseDevelopment/revit-glTF-exporter) by EverseDevelopment, originally licensed under the MIT License.
