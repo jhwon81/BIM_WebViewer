@@ -1,7 +1,7 @@
 
 
 
-
+** 파일 ** 
 -BIM_WebViewer/WebViewer/.env
     compose.yaml 파일에 사용할 DB PW 등 민감정보 포함 
 
@@ -13,13 +13,24 @@
 
 
 
+** 순서 ** 
+1. docker 실행 (asp.net, mssql2025) 
+   wsl 실행 
+   asp.net, mssql2025 두개의 컨테이너 실행  /home/vx/compose/WebViewer 디렉토리에서 sudo docker compose up -d  입력 
+   BIM_WebViewer/WebViewer/compose.yaml   /home/vx/compose/WebViewer/compose.yaml   은 내용이 동일함 
+   BIM_WebViewer/WebViewer/.env   /home/vx/compose/WebViewer/.env  은 내용이 동일함 
 
-1. DB 테이블 생성 
+2. DB 테이블 생성 
     BIM_WebViewer/EF6MigrationCmd.txt 파일에 적힌대로 Migration을 진행하여 DB 테이블을 생성한다 
-2. Revit Addin 실행 
+
+3. Revit Addin 실행 (Revit 2023)
+    addin 실행폴더 : C:\Users\vx\AppData\Roaming\Autodesk\ApplicationPlugins\RevitExporter.bundle
+    설정파일 및 rvt 파일폴더 : C:\Users\vx\AppData\Local\RevitExporter
     MySettings.json 파일에 지정된 Input 경로의 rvt 파일들을 gltf/glb 파일로 추출 및 저장, Parameter 속성정보는 DB에 저장 
-3. WebViewer 실행 
+
+4. WebViewer 실행 
+    백엔드: Visual Studio 2022 .NET8.0 ASP.NET 프로젝트 
+    프론트엔드: Three.js 사용, html, js, css 
+    nginx 없이 asp.net 의 kestrel 웹서버만 사용 
     웹뷰어를 띄우고 gltf/glb 파일을 드래그하여 로딩후 객체 선택시 DB에서 속성정보를 가져와 웹화면에 표시 
-
-
 

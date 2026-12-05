@@ -48,3 +48,8 @@ We are an international mix of AEC professionals, product designers, and softwar
     <img src="https://s3.amazonaws.com/everse.assets/GithubReadme/e-verse_logo_no+slogan.jpg" align="center">
     </a>
 </p>
+
+
+
+## Credits & License
+This project is a modified version of [revit-glTF-exporter](https://github.com/EverseDevelopment/revit-glTF-exporter) by EverseDevelopment, originally licensed under the MIT License.
