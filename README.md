@@ -1,6 +1,6 @@
 # BIM_WebViewer
-![image](https://github.com/jhwon81/BIM_WebViewer/Asset/00.webp)  
-![image](https://github.com/jhwon81/BIM_WebViewer/Asset/01.webp)  
+![image](https://github.com/jhwon81/BIM_WebViewer/blob/master/Asset/00.webp)  
+![image](https://github.com/jhwon81/BIM_WebViewer/blob/master/Asset/01.webp)  
 
 
 
