@@ -13,13 +13,15 @@
 
 <br><br>
 
-### 1.1 Revit Addin
+## 1.1 Revit Addin
 - rvt 파일들의 형상정보는 gltf/glb파일로 저장하고 Element/Parameter 속성정보들은 DB에 저장 
 ### 1.1.1 revit-glTF-exporter 오픈소스 사용
 - https://github.com/EverseDevelopment/revit-glTF-exporter
 <br>
 이 오픈소스는 팝업창을 띄워 사용자가 rvt 파일 하나씩 선택하여 gltf/glb파일을 저장하는 구조라서 일괄 추출에 부적합하여 소스 수정이 필요
+
 <br>
+
 - 수정사항
 <br>사용자가 rvt 파일 하나씩 선택하여 gltf/glb 파일 추출하는 구조 -> UI 팝업 제거하고 rvt파일 폴더를 지정하여 일괄 추출하도록 수정
 <br>gltf/glb에 형상정보, 속성정보 두가지 모두 저장하는 구조 -> 속성정보는 DB에 저장하도록 수정 
@@ -106,7 +108,7 @@ Revit Addin 실행 로그 저장
 
 
 <br><br>
-### 1.2 docker container
+## 1.2 docker container
 ### 1.2.1 compose.yaml 파일
 WSL2(Windows Subsystem for Linux 2) 사용
 <br>도커 컨테이너 2개 : aspnet, mssql2025
@@ -155,13 +157,20 @@ networks:
 
 <br>
 
-### 1.3 WebViewer
-Backend : NET8.0 ASP.NET 
+## 1.3 WebViewer
+### 1.3.1 사양
+- Backend : NET8.0 ASP.NET 
 <br>
-Frontend : html, js, css, Three.js 
+- Frontend : html, js, css, Three.js 
 <br>
 <br>
-웹브라우저 127.0.0.1:8080 또는 localhost:8080 입력
+웹브라우저 주소창에 127.0.0.1:8080 또는 localhost:8080 입력
+<br>
+
+### 1.3.2 설명
+- gltf(+bin)/glb 파일을 웹브라우저에 드래그 하여 로딩
+- 마우스로 객체 선택시 BIM 속성정보 표시
+
 <br>
 
 ![image](./Asset/00.webp)  
