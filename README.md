@@ -8,18 +8,19 @@
 <br><br><br><br>
 
 ## 1. 구조
-### - Revit Addin, Docker Container(WSL2), Web Viewer  세가지로 구성된다 
+### - Revit Addin, Docker Container(WSL2), Web Viewer
 ![image](./Asset/02.png)  
 
 <br><br>
 
 ## 1.1 Revit Addin
 - rvt 파일들의 형상정보는 gltf/glb파일로 저장하고 Element/Parameter 속성정보들은 DB에 저장 
+- 현재 Revit 2023 버전만 지원
+
 ### 1.1.1 revit-glTF-exporter 오픈소스 사용
 - https://github.com/EverseDevelopment/revit-glTF-exporter
 <br>
 이 오픈소스는 팝업창을 띄워 사용자가 rvt 파일 하나씩 선택하여 gltf/glb파일을 저장하는 구조라서 일괄 추출에 부적합하여 소스 수정이 필요
-
 <br>
 
 - 수정사항
