@@ -1,6 +1,7 @@
 # BIM_WebViewer
 
 ### rvt 형상정보를 저장한 gltf/glb파일을 웹뷰어에 로딩하고 사용자가 선택한 객체의 BIM 속성정보를 표시한다
+- gltf/glb를 로딩하고 객체 속성만 표시하는 기본적인 수준의 웹뷰어
 
 ![image](./Asset/00.webp)  
 ![image](./Asset/01.webp)  
