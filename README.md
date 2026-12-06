@@ -8,7 +8,10 @@
 <br><br><br><br>
 
 ## 1. 구조
-### - Revit Addin, Docker Container(WSL2), Web Viewer
+- Revit Addin
+- Docker Container(WSL2)
+- Web Viewer
+
 ![image](./Asset/02.png)  
 
 <br><br>
