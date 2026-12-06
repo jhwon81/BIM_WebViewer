@@ -20,6 +20,10 @@
 - rvt 파일들의 형상정보는 gltf/glb파일로 저장하고 Element/Parameter 속성정보들은 DB에 저장 
 - 현재 Revit 2023 버전만 지원
 
+![image](./Asset/03.png)
+
+<br>
+
 ### 1.1.1 revit-glTF-exporter 오픈소스 사용
 - https://github.com/EverseDevelopment/revit-glTF-exporter
 <br>
