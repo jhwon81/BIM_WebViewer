@@ -9,7 +9,8 @@ services:
       - ASPNETCORE_URLS=http://+:${WEB_PORT}
       - ConnectionStrings__DefaultConnection=Server=mssql;Database=${DB_NAME};User Id=${DB_ID};Password=${DB_PASSWORD};TrustServerCertificate=True;
     volumes:
-      - "/mnt/c/Users/vx/Documents/[77] Programming/BIM_WebViewer/WebViewer/bin/Release/net8.0/linux-x64:/app"
+      - "${ASPNET_PUBLISH_DIR}:/app"
+      - "${MODELS_DIR}:/app/gltf-models:ro"
     working_dir: /app
     command: ["dotnet", "WebViewer.dll"]
     depends_on:
@@ -27,7 +28,7 @@ services:
       - MSSQL_SA_PASSWORD=${DB_PASSWORD}
       - MSSQL_PID=Developer
     volumes:
-      - mssql-data:/var/opt/mssql
+      - "mssql-data:${DB_DIR}"
     networks:
       - app-network
 
