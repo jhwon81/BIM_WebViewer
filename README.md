@@ -163,7 +163,7 @@ networks:
 ```
 웹 포트, DB 연결 문자열, DB ID/PW 등은 .env에 환경변수로 정의
 
-### 1.3 DB 엔티티 관계
+### 1.2.2 DB 엔티티 관계
 <br>
 
 ![image](./Asset/DB_Entities.png)
