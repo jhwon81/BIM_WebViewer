@@ -2,7 +2,6 @@
 using Autodesk.Revit.DB;
 using Common_glTF_Exporter;
 using Common_glTF_Exporter.Utils;
-using EF_ToDB;
 using Microsoft.Data.Sqlite;
 using RED;
 using RevitExporter;
@@ -20,6 +19,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Unicode;
 using System.Threading.Tasks;
+using RevitDataExport.Entities;
 
 namespace RevitDataExport
 {
@@ -165,13 +165,13 @@ namespace RevitDataExport
                     { // 1. Enum - StorageType 
                         List<StorageTypeDTO> lst = enumTypes.lstStorageTypeDTO;
                         StorageTypeDTO dto;
-                        DbSet<EF_ToDB.StorageType> dbSet = ctx.StorageTypes;
-                        EF_ToDB.StorageType st;
-                        List<EF_ToDB.StorageType> lstStorageType = new List<EF_ToDB.StorageType>();
+                        DbSet<RevitDataExport.Entities.StorageType> dbSet = ctx.StorageTypes;
+                        RevitDataExport.Entities.StorageType st;
+                        List<RevitDataExport.Entities.StorageType> lstStorageType = new List<RevitDataExport.Entities.StorageType>();
                         for (int i = 0; i < lst.Count; i++)
                         {
                             dto = lst[i];
-                            st = new EF_ToDB.StorageType();
+                            st = new RevitDataExport.Entities.StorageType();
                             st.Value = dto.Value;
                             st.Name = dto.Name;
                             lstStorageType.Add(st);
@@ -1238,6 +1238,32 @@ namespace RevitDataExport
         }
 
     } // class 
+
+
+    public class ForgeTypeIdJsonConverter : JsonConverter<ForgeTypeId>
+    {
+        public override ForgeTypeId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            string typeIdStr = reader.GetString();
+            if (string.IsNullOrEmpty(typeIdStr))
+            {
+                return new ForgeTypeId();
+            }
+            return new ForgeTypeId(typeIdStr);
+        }
+
+        public override void Write(Utf8JsonWriter writer, ForgeTypeId value, JsonSerializerOptions options)
+        {
+            if (value == null || value.Empty())
+            {
+                writer.WriteStringValue(string.Empty);
+            }
+            else
+            {
+                writer.WriteStringValue(value.TypeId);
+            }
+        }
+    }
 
 
 

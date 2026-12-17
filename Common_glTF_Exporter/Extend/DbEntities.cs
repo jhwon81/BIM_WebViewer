@@ -6,7 +6,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Data.Entity;
 
-namespace EF_ToDB
+namespace RevitDataExport.Entities
 {
     using RevitDataExport;
     using System.Data.Entity.Infrastructure;

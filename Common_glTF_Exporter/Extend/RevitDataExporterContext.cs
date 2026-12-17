@@ -5,7 +5,7 @@ using Common_glTF_Exporter.Model;
 using Common_glTF_Exporter.Transform;
 using Common_glTF_Exporter.Utils;
 using Dapper;
-using EF_ToDB;
+using RevitDataExport.Entities;
 using glTF.Manipulator.GenericSchema;
 using glTF.Manipulator.Schema;
 using glTF.Manipulator.Utils;

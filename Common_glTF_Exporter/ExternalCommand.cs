@@ -8,7 +8,7 @@
     using Common_glTF_Exporter.Core;
     using Common_glTF_Exporter.Materials;
     using Common_glTF_Exporter.Utils;
-    using EF_ToDB;
+    using RevitDataExport.Entities;
     using RED;
     using RevitDataExport.DTO;
     using RevitDataExport;

@@ -1,6 +1,7 @@
 ﻿using Autodesk.Revit.DB;
 using Common_glTF_Exporter.Utils;
 using RED;
+using RevitDataExport;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,31 +14,6 @@ using System.Text.Unicode;
 
 namespace Common_glTF_Exporter
 {
-    public class ForgeTypeIdJsonConverter : JsonConverter<ForgeTypeId>
-    {
-        public override ForgeTypeId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-        {
-            string typeIdStr = reader.GetString();
-            if (string.IsNullOrEmpty(typeIdStr))
-            {
-                return new ForgeTypeId();
-            }
-            return new ForgeTypeId(typeIdStr);
-        }
-
-        public override void Write(Utf8JsonWriter writer, ForgeTypeId value, JsonSerializerOptions options)
-        {
-            if (value == null || value.Empty())
-            {
-                writer.WriteStringValue(string.Empty);
-            }
-            else
-            {
-                writer.WriteStringValue(value.TypeId);
-            }
-        }
-    }
-
     public enum CompressionEnum
     {
         None,

@@ -4,15 +4,16 @@
     using System.Data.Entity;
     using System.Data.Entity.Migrations;
     using System.Linq;
+    using RevitDataExport.Entities;
 
-    internal sealed class Configuration : DbMigrationsConfiguration<EF_ToDB.RevitDbContext>
+    internal sealed class Configuration : DbMigrationsConfiguration<RevitDbContext>
     {
         public Configuration()
         {
             AutomaticMigrationsEnabled = false;
         }
 
-        protected override void Seed(EF_ToDB.RevitDbContext context)
+        protected override void Seed(RevitDbContext context)
         {
             //  This method will be called after migrating to the latest version.
 
